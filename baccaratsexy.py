@@ -62,6 +62,12 @@ session.verify = VERIFY_SSL
 baccarat_data = []
 last_update = None
 
+# Dữ liệu gốc từ API (phục vụ /baccarat/api/sexy/debug)
+last_raw_items = []
+
+# Field chứa số phiên/session. Có thể ép bằng biến môi trường BCR_PHIEN_FIELD
+PHIEN_FIELD = os.getenv("BCR_PHIEN_FIELD", "").strip()
+
 authenticated = False
 updating = False
 
@@ -75,6 +81,134 @@ _start_lock = threading.Lock()
 def json_response(data, status=200):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     return Response(payload, status=status, mimetype="application/json; charset=utf-8")
+
+
+# ==================================================
+# PHIEN (SESSION / ROUND) EXTRACTION
+# ==================================================
+
+PHIEN_KEY_HINTS = (
+    "phien",
+    "session",
+    "round",
+    "shoe",
+    "period",
+    "batch",
+    "history",
+    "gameid",
+    "gameno",
+    "van",
+    "tran",
+)
+
+# Key không bao giờ là số phiên
+PHIEN_SKIP_KEYS = {
+    "table",
+    "tablename",
+    "tableid",
+    "gamecode",
+    "result",
+    "goodroad",
+    "cards",
+    "card",
+    "createdat",
+    "updatedat",
+    "createdby",
+    "updatedby",
+    "id",
+}
+
+
+def _norm_key(key):
+    return re.sub(r"[^a-z0-9]", "", str(key).lower())
+
+
+def _scalar_phien(value):
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return int(value) if float(value).is_integer() else value
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        return int(text) if text.isdigit() else text
+    return None
+
+
+def _find_phien_field(obj, depth=3):
+    """Tìm field chứa số phiên/session trong dict (kể cả lồng nhau)."""
+    if not isinstance(obj, dict) or depth < 0:
+        return None
+
+    # 1) Ưu tiên key khớp ở cấp hiện tại
+    for key, value in obj.items():
+        nk = _norm_key(key)
+        if nk in PHIEN_SKIP_KEYS:
+            continue
+        if any(hint in nk for hint in PHIEN_KEY_HINTS):
+            scalar = _scalar_phien(value)
+            if scalar is not None:
+                return scalar
+
+    # 2) Tìm sâu hơn trong dict / list lồng nhau
+    for key, value in obj.items():
+        nk = _norm_key(key)
+        if nk in PHIEN_SKIP_KEYS:
+            continue
+        if isinstance(value, dict):
+            found = _find_phien_field(value, depth - 1)
+            if found is not None:
+                return found
+        elif isinstance(value, list):
+            for entry in value[:3]:
+                if isinstance(entry, dict):
+                    found = _find_phien_field(entry, depth - 1)
+                    if found is not None:
+                        return found
+
+    return None
+
+
+def extract_phien(item, response=None):
+    """
+    Lấy số phiên thật của bàn từ dữ liệu API.
+
+    KHÔNG fallback về len(result) nữa (số kết quả không phải số phiên).
+    Trả về None nếu API không trả field phiên nào.
+    """
+    if not isinstance(item, dict):
+        return None
+
+    if PHIEN_FIELD:
+        value = _scalar_phien(item.get(PHIEN_FIELD))
+        if value is not None:
+            return value
+
+    value = _find_phien_field(item)
+    if value is not None:
+        return value
+
+    if isinstance(response, dict):
+        value = _find_phien_field(response, depth=1)
+        if value is not None:
+            return value
+
+    return None
+
+
+_logged_item_keys = None
+
+
+def _log_item_keys_once(raw_items):
+    """Log danh sách key của item API một lần (khi có thay đổi) để dễ kiểm tra."""
+    global _logged_item_keys
+    if not raw_items or not isinstance(raw_items[0], dict):
+        return
+    keys = sorted(raw_items[0].keys())
+    if keys != _logged_item_keys:
+        _logged_item_keys = keys
+        logger.info(f"[BCR-SEXY][FETCH] API item keys: {keys}")
 
 
 # ==================================================
@@ -179,7 +313,7 @@ def go_to_lobby():
 # ==================================================
 
 def fetch_baccarat_data():
-    global baccarat_data, last_update, authenticated
+    global baccarat_data, last_update, authenticated, last_raw_items
 
     try:
         with session_lock:
@@ -225,13 +359,7 @@ def fetch_baccarat_data():
             new_data = []
             for item in result["data"]:
                 res_str = item.get("result") or ""
-                phien_val = (
-                    item.get("phien")
-                    or item.get("round")
-                    or item.get("session")
-                    or item.get("shoe")
-                    or len(res_str)
-                )
+                phien_val = extract_phien(item, result)
                 new_data.append({
                     "table": item.get("table_name"),
                     "table_id": item.get("table_id"),
@@ -242,8 +370,11 @@ def fetch_baccarat_data():
                     "game_code": item.get("game_code"),
                 })
 
+            _log_item_keys_once(result["data"])
+
             with data_lock:
                 baccarat_data = new_data
+                last_raw_items = result["data"]
                 last_update = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
             logger.info(f"[BCR-SEXY][FETCH] Updated {len(new_data)} Baccarat Sexy tables")
@@ -324,6 +455,23 @@ def api_status():
             "total": len(baccarat_data),
             "lastUpdate": last_update,
         })
+
+
+@bp.route("/baccarat/api/sexy/debug", methods=["GET"])
+def api_debug():
+    """Xem cấu trúc item API gốc trả về (kiểm tra field 'phiên')."""
+    with data_lock:
+        sample = last_raw_items[0] if last_raw_items else {}
+        keys = sorted(sample.keys()) if isinstance(sample, dict) else []
+        total = len(baccarat_data)
+
+    return json_response({
+        "success": True,
+        "lastUpdate": last_update,
+        "total": total,
+        "itemKeys": keys,
+        "sampleItem": sample,
+    })
 
 
 @bp.route("/baccarat/api/sexy/latest", methods=["GET"])

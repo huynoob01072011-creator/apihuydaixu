@@ -105,6 +105,7 @@ if __name__ == "__main__":
         ("Baccarat Sexy", "/baccarat/api/sexy"),
         ("Baccarat Sexy Latest", "/baccarat/api/sexy/latest"),
         ("Baccarat Sexy Status", "/baccarat/api/sexy/status"),
+        ("Baccarat Sexy Debug", "/baccarat/api/sexy/debug"),
     ]
     for label, path in routes:
         print(f"   • {label:<18} http://127.0.0.1:{port}{path}")
