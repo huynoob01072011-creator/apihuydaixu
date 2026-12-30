@@ -7,6 +7,7 @@ import time
 from urllib.parse import unquote
 
 import requests
+import urllib3
 from flask import Blueprint, Flask, Response
 from flask_cors import CORS
 
@@ -25,6 +26,10 @@ LOBBY_URL = f"{BASE}/ae/lobby"
 GET_RESULT_URL = f"{BASE}/baccarat/getnewresult"
 
 UPDATE_INTERVAL = int(os.getenv("BCR_UPDATE_INTERVAL", "2"))
+VERIFY_SSL = os.getenv("BCR_VERIFY_SSL", "false").lower() in ("1", "true", "yes")
+
+if not VERIFY_SSL:
+    urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ==================================================
 # LOGGING
@@ -44,18 +49,11 @@ bp = Blueprint("baccaratsexy", __name__)
 
 session = requests.Session()
 session.headers.update({
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/131.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8",
-    "Accept": (
-        "text/html,application/xhtml+xml,"
-        "application/xml;q=0.9,*/*;q=0.8"
-    ),
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
 })
-session.verify = True
+session.verify = VERIFY_SSL
 
 # ==================================================
 # GLOBAL DATA
@@ -86,8 +84,8 @@ def json_response(data, status=200):
 def get_csrf_token(html):
     patterns = [
         r'<input[^>]*name=["\']_token["\'][^>]*value=["\']([^"\']+)',
-        r'<meta[^>]*name=["\']csrf-token["\'][^>]*content=["\']([^"\']+)',
         r'<input[^>]*value=["\']([^"\']+)["\'][^>]*name=["\']_token["\']',
+        r'<meta[^>]*name=["\']csrf-token["\'][^>]*content=["\']([^"\']+)',
     ]
 
     for pattern in patterns:
@@ -99,7 +97,7 @@ def get_csrf_token(html):
 
 
 # ==================================================
-# LOGIN
+# LOGIN (khớp luồng Node.js đang chạy tốt)
 # ==================================================
 
 def login():
@@ -108,11 +106,9 @@ def login():
     with session_lock:
         try:
             authenticated = False
-            logger.info("[BCR-SEXY][LOGIN] Getting login page...")
+            logger.info(f"[BCR-SEXY][LOGIN] Getting login page for {USERNAME}...")
 
             response = session.get(LOGIN_URL, timeout=30)
-            response.raise_for_status()
-
             token = get_csrf_token(response.text)
             if not token:
                 logger.error("[BCR-SEXY][LOGIN] CSRF token not found")
@@ -127,15 +123,14 @@ def login():
                 "action": "Login",
             }
 
+            # Không gửi X-Requested-With khi POST /login để khớp đúng luồng Node.js
             headers = {
                 "Referer": LOGIN_URL,
                 "Origin": BASE,
                 "Content-Type": "application/x-www-form-urlencoded",
-                "X-Requested-With": "XMLHttpRequest",
             }
 
             logger.info("[BCR-SEXY][LOGIN] Sending login request...")
-
             response = session.post(
                 LOGIN_URL,
                 data=form_data,
@@ -148,33 +143,13 @@ def login():
             logger.info(f"[BCR-SEXY][LOGIN] Final URL: {response.url}")
             logger.info(f"[BCR-SEXY][LOGIN] Cookie names: {list(session.cookies.keys())}")
 
-            if response.status_code not in (200, 201, 302):
-                logger.error("[BCR-SEXY][LOGIN] Unexpected HTTP status")
-                return False
+            if response.status_code in (200, 302):
+                authenticated = True
+                logger.info("[BCR-SEXY][LOGIN] Login request succeeded")
+                return True
 
-            body = response.text.lower()
-            failure_keywords = [
-                "invalid credentials",
-                "incorrect password",
-                "sai mật khẩu",
-                "tài khoản không tồn tại",
-                "đăng nhập thất bại",
-            ]
-
-            for keyword in failure_keywords:
-                if keyword in body:
-                    logger.error(f"[BCR-SEXY][LOGIN] Authentication rejected: {keyword}")
-                    return False
-
-            if "captcha" in body:
-                logger.error("[BCR-SEXY][LOGIN] CAPTCHA required")
-                return False
-
-            logger.warning(
-                "[BCR-SEXY][LOGIN] Login response received, "
-                "verifying authenticated session..."
-            )
-            return verify_session()
+            logger.error(f"[BCR-SEXY][LOGIN] Failed, status: {response.status_code}")
+            return False
 
         except requests.RequestException as error:
             logger.error(f"[BCR-SEXY][LOGIN] Request error: {error}")
@@ -182,55 +157,18 @@ def login():
 
 
 # ==================================================
-# VERIFY SESSION
-# ==================================================
-
-def verify_session():
-    global authenticated
-
-    try:
-        logger.info("[BCR-SEXY][VERIFY] Checking authenticated session...")
-        response = session.get(LOBBY_URL, timeout=30, allow_redirects=True)
-
-        logger.info(f"[BCR-SEXY][VERIFY] HTTP Status: {response.status_code}")
-        logger.info(f"[BCR-SEXY][VERIFY] Final URL: {response.url}")
-
-        if response.status_code != 200:
-            authenticated = False
-            return False
-
-        if "/login" in response.url.lower():
-            logger.error("[BCR-SEXY][VERIFY] Session redirected to login page")
-            authenticated = False
-            return False
-
-        authenticated = True
-        logger.info("[BCR-SEXY][VERIFY] Session verified")
-        return True
-
-    except requests.RequestException as error:
-        logger.error(f"[BCR-SEXY][VERIFY] Error: {error}")
-        authenticated = False
-        return False
-
-
-# ==================================================
-# LOBBY
+# LOBBY (cần để set session trước khi gọi getnewresult)
 # ==================================================
 
 def go_to_lobby():
     try:
-        logger.info("[BCR-SEXY][LOBBY] Opening lobby...")
-        response = session.get(LOBBY_URL, timeout=30)
-        response.raise_for_status()
-
-        if "/login" in response.url.lower():
-            logger.error("[BCR-SEXY][LOBBY] Redirected to login")
-            return False
-
-        logger.info("[BCR-SEXY][LOBBY] OK")
-        return True
-
+        with session_lock:
+            logger.info("[BCR-SEXY][LOBBY] Opening lobby...")
+            response = session.get(LOBBY_URL, timeout=30, allow_redirects=True)
+            logger.info(
+                f"[BCR-SEXY][LOBBY] HTTP {response.status_code} | URL: {response.url}"
+            )
+            return response.status_code == 200
     except requests.RequestException as error:
         logger.error(f"[BCR-SEXY][LOBBY] Error: {error}")
         return False
@@ -265,8 +203,10 @@ def fetch_baccarat_data():
                 timeout=30,
             )
 
-        if response.status_code in (401, 403) or "/login" in response.url.lower():
-            logger.warning("[BCR-SEXY][FETCH] Session expired, will re-login")
+        if response.status_code in (401, 403, 419) or "/login" in response.url.lower():
+            logger.warning(
+                f"[BCR-SEXY][FETCH] Session expired (HTTP {response.status_code}), will re-login"
+            )
             authenticated = False
             return []
 
@@ -275,21 +215,32 @@ def fetch_baccarat_data():
         try:
             result = response.json()
         except ValueError:
-            logger.error("[BCR-SEXY][FETCH] Response is not JSON")
+            logger.warning(
+                f"[BCR-SEXY][FETCH] Response is not JSON (status {response.status_code}), will re-login"
+            )
+            authenticated = False
             return []
 
         if result.get("code") == 200 and isinstance(result.get("data"), list):
-            new_data = [
-                {
+            new_data = []
+            for item in result["data"]:
+                res_str = item.get("result") or ""
+                phien_val = (
+                    item.get("phien")
+                    or item.get("round")
+                    or item.get("session")
+                    or item.get("shoe")
+                    or len(res_str)
+                )
+                new_data.append({
                     "table": item.get("table_name"),
                     "table_id": item.get("table_id"),
-                    "result": item.get("result"),
+                    "phien": phien_val,
+                    "result": res_str,
                     "goodRoad": item.get("goodRoad", ""),
                     "cards": item.get("cards", ""),
                     "game_code": item.get("game_code"),
-                }
-                for item in result["data"]
-            ]
+                })
 
             with data_lock:
                 baccarat_data = new_data
@@ -318,19 +269,14 @@ def auto_update():
     while updating:
         try:
             if not authenticated:
-                logger.warning("[BCR-SEXY][AUTO] Session unavailable, attempting login")
                 if not login():
-                    time.sleep(10)
+                    time.sleep(5)
                     continue
-
-                if not go_to_lobby():
-                    authenticated = False
-                    time.sleep(10)
-                    continue
+                go_to_lobby()
 
             data = fetch_baccarat_data()
             if not data:
-                logger.warning("[BCR-SEXY][AUTO] No new Baccarat Sexy data received")
+                logger.warning("[BCR-SEXY][AUTO] No Baccarat Sexy data received")
 
             time.sleep(UPDATE_INTERVAL)
 
