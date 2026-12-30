@@ -35,15 +35,15 @@ last_sid_md5 = None
 AUTH_URL = "https://api.api-sao789.space/id/res"
 AUTH_HEADERS = {
     "Host": "api.api-sao789.space",
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
     "Content-Type": "application/json",
-    "Origin": "https://play.sao789a.me",
-    "Referer": "https://play.sao789a.me/",
-    "mc": "2F0DCF53D03CAAB539438BE91868EC7C0CDA837E673B4A819B35014E792C6300B4BE3C157BCA5EC4C516E982286FEBCB3C830CEB020EC1C7C106E46E5AF6630033D78CE3E83DF01319383C44FD4B71B9B4F4D08C714D031BA36AE287E08C3931242056FAEC8E64AFF58B29BBE88BC50CF331474AEA90D1430A7B528E0814F011",
+    "Origin": "https://play.cxvcxv123.online",
+    "Referer": "https://play.cxvcxv123.online/",
+    "mc": "YUdsaGJHUm9iQT09fDQ1fDE3OTg2MTA4NzA4ODh8OGY1MTA4MjMyMTQzZjA2NGY5ZWVhYjI5MjJkNDNhNjFfNmY1NmM5ZDA4OWZlZWFmODE1YWI0NmYxYzBkZDFiZWV8MTdjMjZlMGM0ZDgzNGVlOWU5YjY3MGZlZTEyNjU1YTV8RjhDRjE2Qg==",
 }
 AUTH_PAYLOAD = {
     "command": "login2",
-    "deviceId": "250100646453736150000537365900160024",
+    "deviceId": "25018760511515148584439024",
     "password": "HuyDaiXuSao789",
     "platformId": 4,
     "username": "GiaHuy2011@",
@@ -51,7 +51,7 @@ AUTH_PAYLOAD = {
 WS_BASE = "wss://api.api-sao789.space/websocket?d="
 WS_HEADERS = {
     "Host": "api.api-sao789.space",
-    "Origin": "https://play.sao789a.me",
+    "Origin": "https://play.cxvcxv123.online",
     "User-Agent": "Mozilla/5.0",
 }
 
