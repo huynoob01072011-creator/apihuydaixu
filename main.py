@@ -27,9 +27,9 @@ import sicbo789
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def _load_789club():
-    path = os.path.join(BASE_DIR, "789club.py")
-    spec = importlib.util.spec_from_file_location("c789club", path)
+def _load_module(name, filename):
+    path = os.path.join(BASE_DIR, filename)
+    spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Không thể nạp {path}")
     mod = importlib.util.module_from_spec(spec)
@@ -37,7 +37,8 @@ def _load_789club():
     return mod
 
 
-club789 = _load_789club()
+club789 = _load_module("c789club", "789club.py")
+game68bai = _load_module("game68bai", "68gamebai.py")
 
 app = Flask(__name__, static_folder=BASE_DIR)
 CORS(app)
@@ -54,6 +55,7 @@ modules = [
     sunwin, sunwinsicbo,
     sicbo789,
     club789,
+    game68bai,
 ]
 for mod in modules:
     app.register_blueprint(mod.bp)
@@ -100,6 +102,10 @@ if __name__ == "__main__":
         ("SunWin Sicbo", "/sunwin/api/sicbo"),
         ("789 Sicbo", "/789/api/sicbo"),
         ("789Club Hũ (TX)", "/789club/api/tx"),
+        ("68GB Hũ (TX)", "/68gb/api/tx"),
+        ("68GB MD5", "/68gb/api/md5"),
+        ("68GB Jackpot", "/68gb/api/hu"),
+        ("68GB Status", "/68gb/api/status"),
 
 
 
