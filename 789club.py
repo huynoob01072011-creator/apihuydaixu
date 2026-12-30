@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import inspect
 import json
 import logging
 import os
@@ -199,8 +200,17 @@ def _now_iso() -> str:
 
 
 def _clean_phien(raw: Any) -> Any:
-    s = str(raw if raw is not None else "").strip().lstrip("#")
-    return int(s) if s.isdigit() else s
+    if isinstance(raw, bool) or raw is None:
+        return ""
+    if isinstance(raw, float) and raw.is_integer():
+        return int(raw)
+    s = str(raw).strip().lstrip("#").strip()
+    if s.isdigit():
+        return int(s)
+    m = re.fullmatch(r"(\d+)\.0+", s)
+    if m:
+        return int(m.group(1))
+    return s
 
 
 def _to_int(value: Any) -> Optional[int]:
@@ -503,7 +513,7 @@ def extract_payload(frame: Any) -> Optional[Dict[str, Any]]:
 
 
 def session_id(payload: Dict[str, Any]) -> Any:
-    for k in ("sessionId", "sid", "roundId", "eventId", "phien", "session", "id"):
+    for k in ("sid", "phien", "sessionId", "session", "gn", "roundId", "rId", "eventId", "id"):
         if payload.get(k) is not None:
             return payload[k]
     rnd = payload.get("round")
@@ -552,9 +562,14 @@ def extract_taixiu_dice(src: Any, fallback_sid: Any = None) -> Optional[Tuple[An
     rd = src.get("resultDice")
     if isinstance(rd, dict):
         dice = _valid_dice_list([rd.get("d1"), rd.get("d2"), rd.get("d3")])
-    if not dice and isinstance(src.get("dr"), str):
-        head = src["dr"].split(":")[0]
-        dice = _valid_dice_list([p.strip() for p in head.split(",")])
+    if not dice:
+        for dk in ("dr", "lhr", "diceResult"):
+            dv = src.get(dk)
+            if isinstance(dv, str) and "," in dv:
+                head = dv.split(":", 1)[0]
+                dice = _valid_dice_list([p.strip() for p in head.split(",") if p.strip()])
+                if dice:
+                    break
     if not dice and isinstance(src.get("lastGameResults"), dict):
         dr_obj = src["lastGameResults"].get("diceResult")
         if isinstance(dr_obj, dict):
@@ -585,7 +600,18 @@ def _load_history() -> None:
         try:
             rows = json.loads(DATA_FILE.read_text(encoding="utf-8"))
             if isinstance(rows, list):
-                loaded = [r for r in rows if isinstance(r, dict)][:MAX_HISTORY]
+                loaded = []
+                for r in rows:
+                    if not isinstance(r, dict):
+                        continue
+                    cp = _clean_phien(r.get("phien"))
+                    if not str(cp).strip():
+                        continue
+                    item = dict(r)
+                    item["phien"] = cp
+                    item["id"] = CREATOR_ID
+                    loaded.append(item)
+                loaded = loaded[:MAX_HISTORY]
         except Exception as exc:
             logger.warning("⚠️ [789Club] Không đọc được %s: %s", DATA_FILE.name, exc)
 
@@ -612,8 +638,8 @@ def _save_history() -> None:
 
 def _record_row(phien: Any, d1: int, d2: int, d3: int, *, save: bool = True, log_it: bool = True) -> bool:
     clean_p = _clean_phien(phien)
-    key = str(clean_p)
-    if not key:
+    key = str(clean_p).strip()
+    if not key or key == "0":
         return False
     d1, d2, d3 = int(d1), int(d2), int(d3)
     tong = d1 + d2 + d3
@@ -678,12 +704,14 @@ async def _run_tx_loop() -> None:
             auth_retries = 0
             last_sid: Any = None
 
-            async with websockets.connect(
-                ws_url,
-                additional_headers={"Origin": c789_origin(), "User-Agent": USER_AGENT},
-                max_size=10 * 1024 * 1024,
-                open_timeout=20,
-            ) as ws:
+            ws_headers = {"Origin": c789_origin(), "User-Agent": USER_AGENT}
+            ws_params = inspect.signature(websockets.connect).parameters
+            ws_kwargs: Dict[str, Any] = {"max_size": 10 * 1024 * 1024, "open_timeout": 20}
+            if "additional_headers" in ws_params:
+                ws_kwargs["additional_headers"] = ws_headers
+            else:
+                ws_kwargs["extra_headers"] = ws_headers
+            async with websockets.connect(ws_url, **ws_kwargs) as ws:
                 login_user = "" if GAME_CONFIG["loginUsername"] == "empty" else SESSION.username
                 login_pass = "" if GAME_CONFIG["loginPassword"] == "empty" else ""
                 login_frame = [1, GAME_CONFIG["zone"], login_user, login_pass, SESSION.login_options(GAME_CONFIG["loginExtra"])]
