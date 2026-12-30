@@ -34,18 +34,13 @@ last_sid_md5 = None
 
 AUTH_URL = "https://api.api-sao789.space/id/res"
 AUTH_HEADERS = {
-    "Host": "api.api-sao789.space",
-    "accept": "*/*",
-    "content-type": "application/json",
-    "sec-fetch-site": "cross-site",
-    "origin": "https://play.cxvcxv123.online",
-    "mc": "YVdKb1oyUnBhZz09fC0xMXwxNzk4NjExNDg3Njk3fDJjMmU4MTc1YjhjY2JiYzM2ZWVkNWQ4YmIyNDFkNTMzXzk5MTQ1ZWQ3NzM4MGFlZGY1NTMzZDc2MTUxNjU5ZGQ4fGQ1Y2ViNzUyMWU4MDdjOGViYmZmY2Q5ZGUzZTg5MTM2fDM5NjlDQ0VB",
-    "sec-fetch-mode": "cors",
-    "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
-    "referer": "https://play.cxvcxv123.online/",
-    "sec-fetch-dest": "empty",
-    "accept-language": "vi-VN,vi;q=0.9",
-    "priority": "u=3, i",
+    "Accept": "application/json, text/plain, */*",
+    "Content-Type": "application/json",
+    "Origin": "https://play.cxvcxv123.online",
+    "Referer": "https://play.cxvcxv123.online/",
+    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+    "Accept-Language": "vi-VN,vi;q=0.9",
+    "mc": "Ylcxa2FXcGlhV3M9fDY3fDE3OTg2MTIxMTI2Nzl8YTk0ZTU4YzViMTI0YWZlY2I2ODUzYTBjZTY4YWNkNTZfNmUwOTAyMTBmMjk5ZjRmYzIzYmIwODg0MzU4YTY2YmV8ZDk3YzQyZDAxOGRhZmIzODIxZjEzYzRlYjIwOWMxYTJ8MUQ2NzQ0NTk=",
 }
 AUTH_PAYLOAD = {
     "command": "login2",
@@ -97,8 +92,46 @@ def get_tai_xiu(d1, d2, d3):
     return "Tài" if (d1 + d2 + d3) >= 11 else "Xỉu"
 
 
-def fetch_auth_data():
+# Fallback session data nếu POST /id/res bị Cloudflare chặn hoặc trả body rỗng
+FALLBACK_AUTH_DATA = {
+    "signature": "168ED00BF3524C4BFF8D5C8D737CA1D8FC8A3C4A3BEF5D10AE2D19662FBE0F79D45EB1AE822E306F5E1F20D3B3D0159CC448C61C8911DF01DD807C123DEF439F95235E32B7FC53D220B9796281313E1A40343BBCFA20E16558CC939239751FF83DCDD94A21E535FA3201611C646523DF9DED0B91DF43507129F9FB98619E3924",
+    "accessToken": "06fd5e34d39e4b8c8cd356c0e2c43f64",
+    "refreshToken": "7c9fe003b940483e8d43c895dd7750b1.c7e9186f3ff04e86a6d9c87f1d9d2802",
+    "info": {
+        "cs": "a78024454c219651e9afc761b0194ab1",
+        "phone": "84933817010",
+        "ipAddress": "116.99.249.170",
+        "isMerchant": False,
+        "userId": "c4284d29-c454-4176-8ad0-d4aeaed4b1d6",
+        "deviceId": "25018760511515148584439024",
+        "isMktAccount": False,
+        "username": "huydaixusao789",
+        "timestamp": 1798612113433,
+    },
+}
+
+
+def build_ws_url_from_data(data):
     global auth_data
+    auth_data = {
+        "username": AUTH_PAYLOAD["username"],
+        "password": AUTH_PAYLOAD["password"],
+        "payload": {
+            "signature": data.get("signature"),
+            "info": data.get("info"),
+            "pid": AUTH_PAYLOAD["platformId"],
+        },
+    }
+    access_token = data.get("accessToken")
+    refresh_token = (data.get("refreshToken") or "").replace(".", "_")
+    timestamp = str(int(round(time.time() * 1000)))
+    raw_d = f"a2hkbmlkbW0=|-97|{timestamp}|{refresh_token}|{access_token}|1996646A"
+    d_param = base64.b64encode(raw_d.encode("utf-8")).decode("utf-8")
+    d_param_encoded = urllib.parse.quote(d_param, safe="")
+    return WS_BASE + d_param_encoded
+
+
+def fetch_auth_data():
     try:
         logger.info("🔄 [Sao789] Đang lấy dữ liệu xác thực từ API...")
         resp = requests.post(
@@ -108,31 +141,28 @@ def fetch_auth_data():
             timeout=10,
             verify=certifi.where(),
         )
-        res_json = resp.json()
+        if not resp.text or not resp.text.strip():
+            logger.warning(
+                f"⚠️ [Sao789] Server trả body rỗng (HTTP {resp.status_code}) | "
+                f"Content-Type={resp.headers.get('Content-Type')} → dùng fallback token"
+            )
+            return build_ws_url_from_data(FALLBACK_AUTH_DATA)
+        try:
+            res_json = resp.json()
+        except ValueError:
+            logger.warning(
+                f"⚠️ [Sao789] Server không trả JSON (HTTP {resp.status_code}) | "
+                f"Body={resp.text[:200]!r} → dùng fallback token"
+            )
+            return build_ws_url_from_data(FALLBACK_AUTH_DATA)
         if res_json.get("status") != 0 or not res_json.get("data"):
-            logger.error(f"❌ [Sao789] API Auth Error: {str(res_json)[:200]}")
-            return None
-        data = res_json["data"]
-        auth_data = {
-            "username": AUTH_PAYLOAD["username"],
-            "password": AUTH_PAYLOAD["password"],
-            "payload": {
-                "signature": data.get("signature"),
-                "info": data.get("info"),
-                "pid": AUTH_PAYLOAD["platformId"],
-            },
-        }
-        access_token = data.get("accessToken")
-        refresh_token = (data.get("refreshToken") or "").replace(".", "_")
-        timestamp = str(int(round(time.time() * 1000)))
-        raw_d = f"a2hkbmlkbW0=|-97|{timestamp}|{refresh_token}|{access_token}|1996646A"
-        d_param = base64.b64encode(raw_d.encode("utf-8")).decode("utf-8")
-        d_param_encoded = urllib.parse.quote(d_param, safe="")
+            logger.warning(f"⚠️ [Sao789] API Auth Error: {str(res_json)[:200]} → dùng fallback token")
+            return build_ws_url_from_data(FALLBACK_AUTH_DATA)
         logger.info("✅ [Sao789] Lấy Auth thành công!")
-        return WS_BASE + d_param_encoded
+        return build_ws_url_from_data(res_json["data"])
     except Exception as e:
-        logger.error(f"❌ [Sao789] Lỗi fetch auth: {e}")
-        return None
+        logger.warning(f"⚠️ [Sao789] Lỗi fetch auth: {e} → dùng fallback token")
+        return build_ws_url_from_data(FALLBACK_AUTH_DATA)
 
 
 def add_record(history, path, entry, tag):
