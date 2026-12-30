@@ -22,6 +22,7 @@ import haywinmd5
 import sunwin
 import sunwinsicbo
 import sicbo789
+import club789
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -39,6 +40,7 @@ modules = [
     haywin, haywinmd5,
     sunwin, sunwinsicbo,
     sicbo789,
+    club789,
 ]
 for mod in modules:
     app.register_blueprint(mod.bp)
@@ -84,6 +86,9 @@ if __name__ == "__main__":
         ("SunWin Hũ (TX)", "/sunwin/api/tx"),
         ("SunWin Sicbo", "/sunwin/api/sicbo"),
         ("789 Sicbo", "/789/api/sicbo"),
+        ("789Club TX (All)", "/789club/api/tx"),
+        ("789Club Sicbo C5", "/789club/api/sicbo"),
+        ("789Club All Games", "/789club/api/all?limit=10"),
     ]
     for label, path in routes:
         print(f"   • {label:<18} http://127.0.0.1:{port}{path}")
