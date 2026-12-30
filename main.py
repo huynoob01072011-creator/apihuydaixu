@@ -1,3 +1,4 @@
+import importlib.util
 import os
 from flask import Flask, send_from_directory
 from flask_cors import CORS
@@ -22,9 +23,21 @@ import haywinmd5
 import sunwin
 import sunwinsicbo
 import sicbo789
-import club789
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_789club():
+    path = os.path.join(BASE_DIR, "789club.py")
+    spec = importlib.util.spec_from_file_location("c789club", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Không thể nạp {path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+club789 = _load_789club()
 
 app = Flask(__name__, static_folder=BASE_DIR)
 CORS(app)
