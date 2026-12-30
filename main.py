@@ -86,9 +86,7 @@ if __name__ == "__main__":
         ("SunWin Hũ (TX)", "/sunwin/api/tx"),
         ("SunWin Sicbo", "/sunwin/api/sicbo"),
         ("789 Sicbo", "/789/api/sicbo"),
-        ("789Club TX (All)", "/789club/api/tx"),
-        ("789Club Sicbo C5", "/789club/api/sicbo"),
-        ("789Club All Games", "/789club/api/all?limit=10"),
+        ("789Club Hũ (TX)", "/789club/api/tx"),
     ]
     for label, path in routes:
         print(f"   • {label:<18} http://127.0.0.1:{port}{path}")
