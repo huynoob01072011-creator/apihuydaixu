@@ -23,6 +23,7 @@ import haywinmd5
 import sunwin
 import sunwinsicbo
 import sicbo789
+import baccaratsexy
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -42,7 +43,7 @@ club789 = _load_789club()
 app = Flask(__name__, static_folder=BASE_DIR)
 CORS(app)
 
-# Đăng ký toàn bộ blueprint API: LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin & 789Club
+# Đăng ký toàn bộ blueprint API: LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin, 789Club & Baccarat Sexy
 modules = [
     lc79, lc79md5,
     betvip, betvipmd5,
@@ -54,6 +55,7 @@ modules = [
     sunwin, sunwinsicbo,
     sicbo789,
     club789,
+    baccaratsexy,
 ]
 for mod in modules:
     app.register_blueprint(mod.bp)
@@ -100,6 +102,9 @@ if __name__ == "__main__":
         ("SunWin Sicbo", "/sunwin/api/sicbo"),
         ("789 Sicbo", "/789/api/sicbo"),
         ("789Club Hũ (TX)", "/789club/api/tx"),
+        ("Baccarat Sexy", "/baccarat/api/sexy"),
+        ("Baccarat Sexy Latest", "/baccarat/api/sexy/latest"),
+        ("Baccarat Sexy Status", "/baccarat/api/sexy/status"),
     ]
     for label, path in routes:
         print(f"   • {label:<18} http://127.0.0.1:{port}{path}")
