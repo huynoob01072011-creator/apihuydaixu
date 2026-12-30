@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#080810">
+<meta name="description" content="ZTGGH API STUDIO — LC79 Hũ (TX) & LC79 MD5 API Hub">
+<title>ZTGGH API STUDIO — TOOL.ZTGGH.SITE</title>
+<style>
+/* ============ RESET & TOKENS ============ */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080810;--bg-2:#0b0b18;
+  --surface:rgba(18,18,36,0.78);
+  --surface-2:rgba(26,26,48,0.85);
+  --border:rgba(139,92,246,0.18);
+  --border-strong:rgba(167,139,250,0.45);
+  --primary:#8b5cf6;--primary-light:#a78bfa;--primary-lavender:#c4b5fd;
+  --primary-deep:#6d28d9;--primary-glow:rgba(139,92,246,0.35);
+  --accent:#d946ef;
+  --success:#34d399;--success-bg:rgba(16,185,129,0.14);
+  --error:#f87171;--error-bg:rgba(239,68,68,0.14);
+  --text:#e8e8f0;--text-muted:#9ca3af;--text-dim:#6b7280;
+  --radius-xl:26px;--radius:20px;--radius-sm:14px;--radius-pill:999px;
+  --shadow-card:0 12px 36px rgba(0,0,0,0.45);
+  --glow:0 0 24px rgba(139,92,246,0.28);
+  --font-mono:'SF Mono',Monaco,Consolas,'Liberation Mono','Courier New',monospace;
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+}
+html,body{
+  height:100%;overflow:hidden;
+  touch-action:manipulation;
+  overscroll-behavior:none;
+  -webkit-text-size-adjust:100%;
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Inter',Roboto,'Helvetica Neue',sans-serif;
+  background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+button,a,input{font-family:inherit;font-size:16px;color:inherit;outline:none;border:none;background:none;text-decoration:none}
+button,a{cursor:pointer;touch-action:manipulation}
+::selection{background:rgba(139,92,246,0.4);color:#fff}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(139,92,246,0.3);border-radius:999px}
+
+/* ============ BACKGROUND AMBIENCE ============ */
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+.bg-glow{position:fixed;pointer-events:none;z-index:0;border-radius:50%;filter:blur(90px);opacity:.32}
+.bg-glow.g1{width:460px;height:460px;top:-160px;right:-120px;background:radial-gradient(circle,#7c3aed 0%,transparent 70%)}
+.bg-glow.g2{width:420px;height:420px;bottom:-150px;left:-120px;background:radial-gradient(circle,#a855f7 0%,transparent 70%)}
+.bg-glow.g3{width:280px;height:280px;top:40%;left:50%;transform:translateX(-50%);background:radial-gradient(circle,#d946ef 0%,transparent 70%);opacity:.14}
+
+/* ============ LAYOUT ============ */
+.app{position:relative;z-index:1;display:flex;width:100%;height:100vh;height:100dvh;overflow:hidden}
+.sidebar{
+  width:248px;flex-shrink:0;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(20,20,40,0.92),rgba(12,12,26,0.96));
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border-right:1px solid var(--border);
+  padding-top:var(--safe-top);padding-bottom:var(--safe-bottom);
+  transition:transform .32s cubic-bezier(.4,0,.2,1);z-index:120;
+}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.topbar{
+  min-height:66px;flex-shrink:0;display:flex;align-items:center;gap:12px;
+  padding:var(--safe-top) 20px 0;
+  background:linear-gradient(180deg,rgba(18,18,36,0.9),rgba(12,12,26,0.72));
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.content{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px;padding-bottom:calc(28px + var(--safe-bottom));-webkit-overflow-scrolling:touch}
+
+/* ============ SIDEBAR BRAND ============ */
+.brand{display:flex;align-items:center;gap:12px;padding:18px 18px 20px;border-bottom:1px solid var(--border)}
+.brand-logo{
+  width:48px;height:48px;flex-shrink:0;border-radius:16px;
+  background:linear-gradient(145deg,rgba(139,92,246,0.28),rgba(109,40,217,0.12));
+  border:1px solid var(--border-strong);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 20px rgba(139,92,246,0.3);
+}
+.logo-svg{width:32px;height:32px;overflow:visible;filter:drop-shadow(0 0 6px rgba(139,92,246,0.5))}
+.brand-text{display:flex;flex-direction:column;gap:1px}
+.brand-name{
+  font-size:18px;font-weight:900;letter-spacing:.5px;
+  background:linear-gradient(135deg,#f3e8ff,#c4b5fd 45%,#a78bfa);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.brand-sub{font-size:9.5px;font-weight:800;letter-spacing:2px;color:var(--primary-light);opacity:.85}
+.brand-url{font-size:9px;letter-spacing:1.1px;color:var(--text-dim);font-family:var(--font-mono);margin-top:2px}
+
+/* ============ NAV ============ */
+.nav{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:6px;overflow-y:auto}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:var(--radius-sm);
+  font-size:14.5px;font-weight:600;color:var(--text-muted);
+  transition:all .22s ease;position:relative;text-align:left;width:100%;
+  border:1px solid transparent;
+}
+.nav-item .nav-icon{width:20px;height:20px;flex-shrink:0}
+.nav-item:hover{background:rgba(139,92,246,0.1);color:var(--primary-lavender)}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(139,92,246,0.28),rgba(109,40,217,0.14));
+  color:#fff;border-color:var(--border-strong);
+  box-shadow:0 0 20px rgba(139,92,246,0.22);
+}
+.nav-item.active::before{
+  content:'';position:absolute;left:0;top:24%;bottom:24%;width:3px;border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,var(--primary-lavender),var(--primary));
+}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border)}
+.status-chip{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:var(--radius-pill);
+  background:var(--success-bg);border:1px solid rgba(52,211,153,0.35);
+  font-size:12px;font-weight:700;color:var(--success);
+}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);box-shadow:0 0 8px var(--success);animation:pulseDot 2s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.82)}}
+
+/* ============ TOPBAR ============ */
+.menu-btn{
+  display:none;width:42px;height:42px;border-radius:14px;
+  align-items:center;justify-content:center;
+  background:rgba(139,92,246,0.12);border:1px solid var(--border);
+}
+.page-title{font-size:18px;font-weight:800;letter-spacing:.2px;color:#fff}
+.topbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.topbar-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--radius-pill);
+  background:var(--success-bg);border:1px solid rgba(52,211,153,0.35);
+  font-size:11.5px;font-weight:700;color:var(--success);
+}
+.topbar-brand{font-size:10.5px;font-weight:700;letter-spacing:1.6px;color:var(--primary-light);opacity:.75;font-family:var(--font-mono)}
+
+/* ============ VIEWS ============ */
+.view{display:none;animation:viewIn .3s ease}
+.view.active{display:block}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============ SURFACES ============ */
+.card{
+  background:linear-gradient(145deg,rgba(24,24,48,0.82),rgba(14,14,28,0.92));
+  border:1px solid var(--border);border-radius:var(--radius-xl);
+  box-shadow:var(--shadow-card);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  position:relative;overflow:hidden;
+  transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease;
+}
+.card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(196,181,253,0.38),transparent);
+}
+.card-hover:hover{transform:translateY(-2px);border-color:var(--border-strong);box-shadow:var(--shadow-card),var(--glow)}
+
+/* ============ DASHBOARD ============ */
+.dash-hero{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.dash-hero h2{
+  font-size:24px;font-weight:900;
+  background:linear-gradient(135deg,#fff,#c4b5fd 60%,#a78bfa);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.dash-hero p{color:var(--text-muted);font-size:14px}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.stat-card{padding:18px;display:flex;flex-direction:column;gap:8px;border-radius:var(--radius)}
+.stat-icon{
+  width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(139,92,246,0.28),rgba(109,40,217,0.12));
+  border:1px solid var(--border-strong);
+}
+.stat-icon svg{width:22px;height:22px}
+.stat-label{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--text-dim);font-weight:700}
+.stat-value{font-size:28px;font-weight:900;color:#fff;line-height:1.05}
+.stat-sub{font-size:12px;color:var(--text-muted)}
+.stat-card.stat-success .stat-icon{background:linear-gradient(135deg,rgba(52,211,153,0.24),rgba(16,185,129,0.08));border-color:rgba(52,211,153,0.4)}
+.stat-card.stat-success .stat-value{color:var(--success)}
+
+.dash-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:20px}
+.action-card{padding:18px 20px;display:flex;align-items:center;gap:14px;cursor:pointer;border-radius:var(--radius)}
+.action-card .act-icon{
+  width:48px;height:48px;flex-shrink:0;border-radius:16px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(139,92,246,0.3),rgba(109,40,217,0.14));
+  border:1px solid var(--border-strong);
+}
+.action-card .act-icon svg{width:24px;height:24px}
+.action-card .act-title{font-weight:800;font-size:15.5px;color:#fff}
+.action-card .act-desc{font-size:12.5px;color:var(--text-muted)}
+
+/* ============ API CATEGORIES & BIG MOBILE CARDS ============ */
+.console-wrap{display:flex;flex-direction:column;gap:16px}
+.api-cats-wrap{padding:16px 18px}
+.api-cats-label{
+  font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;
+  color:var(--text-muted);margin-bottom:12px;display:flex;align-items:center;gap:7px;
+}
+.api-cats-label svg{width:15px;height:15px}
+.api-cats{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.api-cats::-webkit-scrollbar{display:none}
+.api-cat{
+  padding:11px 18px;border-radius:var(--radius-pill);font-size:13.5px;font-weight:700;white-space:nowrap;
+  border:1px solid var(--border);background:rgba(139,92,246,0.08);color:var(--text-muted);
+  transition:all .22s cubic-bezier(.4,0,.2,1);flex-shrink:0;display:inline-flex;align-items:center;gap:8px;
+}
+.api-cat:active{transform:scale(0.96)}
+.api-cat.active{
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9);
+  border-color:rgba(196,181,253,0.5);color:#fff;
+  box-shadow:0 6px 20px rgba(109,40,217,0.45);
+}
+.api-cat .cat-count{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,0.16);color:#fff}
+
+.api-list-wrap{padding:18px}
+.api-list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.api-list-title{font-size:12.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.1px;display:flex;align-items:center;gap:7px}
+.api-list-title svg{width:15px;height:15px}
+.api-list-count{font-size:12px;color:var(--primary-lavender);font-family:var(--font-mono);font-weight:700}
+
+.api-list{display:flex;flex-direction:column;gap:14px}
+.api-item{
+  width:100%;text-align:left;
+  display:flex;align-items:center;gap:15px;
+  padding:20px 18px;border-radius:var(--radius);
+  border:1px solid var(--border);
+  background:rgba(12,12,26,0.68);
+  cursor:pointer;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.api-item:hover{
+  border-color:var(--border-strong);background:rgba(139,92,246,0.12);
+  transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,0.35),0 0 20px rgba(139,92,246,0.18);
+}
+.api-item:active{transform:scale(0.975)}
+.api-item-icon{
+  width:54px;height:54px;border-radius:18px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(139,92,246,0.32),rgba(109,40,217,0.14));
+  border:1px solid var(--border-strong);color:#e9d5ff;
+}
+.api-item-icon.md5{
+  background:linear-gradient(135deg,rgba(217,70,239,0.32),rgba(124,58,237,0.16));
+  border-color:rgba(232,121,249,0.45);
+}
+.api-item-icon svg{width:27px;height:27px}
+.api-info{flex:1;min-width:0}
+.api-badges{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.method-pill{
+  padding:3px 10px;border-radius:var(--radius-pill);font-size:11px;font-weight:800;letter-spacing:.5px;
+  color:var(--success);background:var(--success-bg);border:1px solid rgba(52,211,153,0.4);
+}
+.api-status{
+  padding:3px 10px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;
+  color:var(--primary-lavender);background:rgba(139,92,246,0.18);border:1px solid rgba(167,139,250,0.3);
+}
+.api-name{font-size:17.5px;font-weight:800;color:#fff;line-height:1.25}
+.api-desc{font-size:13px;color:var(--text-muted);margin-top:3px}
+.api-arrow{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(139,92,246,0.15);border:1px solid var(--border);color:var(--primary-lavender);
+}
+.api-arrow svg{width:19px;height:19px}
+
+/* ============ BOTTOM SHEET (LINEAR SLIDE-UP) ============ */
+.sheet-backdrop{
+  position:fixed;inset:0;z-index:220;
+  background:rgba(4,4,12,0.72);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  opacity:0;pointer-events:none;transition:opacity .26s ease;
+}
+.sheet-backdrop.open{opacity:1;pointer-events:auto}
+.bottom-sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:230;
+  max-width:600px;margin:0 auto;
+  background:linear-gradient(180deg,rgba(24,24,48,0.99),rgba(12,12,24,0.99));
+  border:1px solid var(--border-strong);border-bottom:none;
+  border-radius:32px 32px 0 0;
+  padding:14px 22px calc(26px + var(--safe-bottom));
+  box-shadow:0 -16px 60px rgba(0,0,0,0.68),0 0 36px rgba(139,92,246,0.22);
+  transform:translateY(105%);
+  transition:transform .34s cubic-bezier(0.22,1,0.36,1);
+  max-height:88dvh;overflow-y:auto;
+}
+.bottom-sheet.open{transform:translateY(0)}
+.sheet-handle{width:48px;height:5px;border-radius:999px;background:rgba(196,181,253,0.38);margin:0 auto 18px}
+.sheet-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.sheet-title-wrap{display:flex;align-items:center;gap:14px;min-width:0}
+.sheet-title{font-size:20px;font-weight:900;color:#fff;line-height:1.2}
+.sheet-sub{font-size:13px;color:var(--text-muted);margin-top:3px}
+.sheet-close{
+  width:42px;height:42px;border-radius:50%;flex-shrink:0;
+  background:rgba(255,255,255,0.08);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;color:var(--text-muted);
+}
+.sheet-close:active{transform:scale(0.92)}
+.sheet-close svg{width:20px;height:20px}
+.sheet-label{font-size:11.5px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--primary-lavender);margin-bottom:8px;padding-left:4px}
+.url-box{
+  padding:15px 16px;border-radius:var(--radius);
+  background:rgba(7,7,16,0.85);border:1px solid var(--border-strong);
+  font-family:var(--font-mono);font-size:14px;line-height:1.45;color:#e9d5ff;
+  word-break:break-all;user-select:all;-webkit-user-select:all;margin-bottom:18px;
+}
+.sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.btn-big{
+  height:54px;padding:0 16px;border-radius:var(--radius-pill);
+  font-size:15px;font-weight:800;
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  transition:transform .18s ease,box-shadow .22s ease;
+}
+.btn-big svg{width:20px;height:20px;flex-shrink:0}
+.btn-big:active{transform:scale(0.96)}
+.btn-copy{
+  background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;
+  border:1px solid rgba(221,214,254,0.4);
+  box-shadow:0 8px 24px rgba(109,40,217,0.48);
+}
+.btn-open{background:rgba(139,92,246,0.16);color:#fff;border:1px solid var(--border-strong)}
+
+.preview-card{border-radius:var(--radius);background:rgba(7,7,16,0.82);border:1px solid var(--border);overflow:hidden}
+.preview-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(139,92,246,0.16)}
+.preview-status{font-size:12.5px;font-weight:700;color:var(--text-muted)}
+.preview-copy-mini{padding:6px 12px;border-radius:var(--radius-pill);font-size:12px;font-weight:700;color:var(--primary-lavender);background:rgba(139,92,246,0.18);border:1px solid var(--border)}
+.preview-content{padding:14px 16px;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;color:#86efac;max-height:165px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+
+/* ============ LIST & SETTINGS ============ */
+.list-section{padding:8px 0}
+.list-item{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid rgba(139,92,246,0.08);cursor:pointer}
+.list-item:last-child{border-bottom:none}
+.list-url{flex:1;font-family:var(--font-mono);font-size:12.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-time{font-size:11.5px;color:var(--text-dim);font-family:var(--font-mono)}
+.empty-state{padding:46px 20px;text-align:center;color:var(--text-dim);display:flex;flex-direction:column;align-items:center;gap:10px}
+.empty-state svg{width:44px;height:44px;opacity:.35}
+
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.setting-card{padding:20px;display:flex;flex-direction:column;gap:14px;border-radius:var(--radius)}
+.setting-card h3{font-size:15px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.setting-card h3 svg{width:18px;height:18px}
+.setting-desc{font-size:13px;color:var(--text-muted);line-height:1.55}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(139,92,246,0.1)}
+.setting-row:last-child{border-bottom:none}
+.toggle{width:48px;height:26px;border-radius:999px;background:rgba(139,92,246,0.22);position:relative;cursor:pointer;transition:all .24s;border:1px solid var(--border);flex-shrink:0}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--text-muted);transition:all .24s}
+.toggle.on{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:var(--primary-light)}
+.toggle.on::after{left:24px;background:#fff;box-shadow:0 0 10px rgba(255,255,255,0.6)}
+
+/* ============ TOAST ============ */
+.toast-wrap{position:fixed;top:calc(16px + var(--safe-top));left:50%;transform:translateX(-50%);z-index:999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{
+  padding:12px 20px;border-radius:var(--radius-pill);
+  background:linear-gradient(135deg,rgba(26,26,52,0.98),rgba(14,14,30,0.98));
+  border:1px solid var(--border-strong);color:#fff;font-size:13.5px;font-weight:700;
+  box-shadow:0 12px 32px rgba(0,0,0,0.55),var(--glow);
+  display:flex;align-items:center;gap:8px;animation:toastIn .28s cubic-bezier(0.22,1,0.36,1);
+  white-space:nowrap;
+}
+.toast svg{width:17px;height:17px;color:var(--success)}
+.toast.out{animation:toastOut .22s ease forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(-20px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-12px) scale(.92)}}
+
+.svg-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.sidebar-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.58);z-index:110;opacity:0;pointer-events:none;transition:opacity .28s;backdrop-filter:blur(4px)}
+.sidebar-backdrop.show{opacity:1;pointer-events:auto}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width: 900px){
+  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-100%);box-shadow:20px 0 60px rgba(0,0,0,0.65);z-index:200}
+  .sidebar.open{transform:translateX(0)}
+  .menu-btn{display:flex}
+  .topbar-brand{display:none}
+  .content{padding:16px;padding-bottom:calc(24px + var(--safe-bottom))}
+}
+@media (max-width: 480px){
+  .topbar{padding:var(--safe-top) 14px 0}
+  .dash-grid{grid-template-columns:1fr 1fr;gap:12px}
+  .api-item{padding:18px 15px}
+  .api-name{font-size:16.5px}
+  .btn-big{height:52px;font-size:14.5px}
+}
+</style>
+</head>
+<body>
+
+<svg class="svg-sprite" aria-hidden="true">
+  <defs>
+    <linearGradient id="gPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e9d5ff"/>
+      <stop offset="45%" stop-color="#c4b5fd"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <symbol id="i-dashboard" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>
+    <rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+  </symbol>
+  <symbol id="i-console" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 9l3 3-3 3"/><path d="M13 15h4"/>
+  </symbol>
+  <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>
+  </symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/>
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="2.2" stroke-linecap="round">
+    <path d="M4 6h16M4 12h16M4 18h16"/>
+  </symbol>
+  <symbol id="i-api" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/>
+  </symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="url(#gPurple)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/>
+  </symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+    <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+  </symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="4"/>
+    <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+    <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/>
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+    <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+    <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/>
+  </symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2L4 5v6c0 5 3.4 9.2 8 11 4.6-1.8 8-6 8-11V5l-8-3z"/>
+    <path d="M9 12l2 2 4-4"/>
+  </symbol>
+</svg>
+
+<canvas id="bgCanvas"></canvas>
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+<div class="bg-glow g3"></div>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 100 100" class="logo-svg" aria-label="ZTGGH Logo">
+          <defs>
+            <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f3e8ff"/>
+              <stop offset="50%" stop-color="#c4b5fd"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+          <path d="M20,20 L80,20 L80,35 L20,35 Z" fill="url(#logoGrad)"/>
+          <path d="M20,65 L80,65 L80,80 L20,80 Z" fill="url(#logoGrad)"/>
+          <path d="M60,35 L80,35 L40,65 L20,65 Z" fill="url(#logoGrad)"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">ZTGGH</div>
+        <div class="brand-sub">API STUDIO</div>
+        <div class="brand-url">TOOL.ZTGGH.SITE</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item" data-view="dashboard">
+        <svg class="nav-icon"><use href="#i-dashboard"/></svg><span>Dashboard</span>
+      </button>
+      <button class="nav-item active" data-view="console">
+        <svg class="nav-icon"><use href="#i-console"/></svg><span>Danh Sách API</span>
+      </button>
+      <button class="nav-item" data-view="history">
+        <svg class="nav-icon"><use href="#i-history"/></svg><span>Lịch Sử Mở</span>
+      </button>
+      <button class="nav-item" data-view="settings">
+        <svg class="nav-icon"><use href="#i-settings"/></svg><span>Cài Đặt</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-chip"><span class="status-dot"></span><span>System Online</span></div>
+    </div>
+  </aside>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <!-- Main -->
+  <main class="main">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menu">
+        <svg width="22" height="22"><use href="#i-menu"/></svg>
+      </button>
+      <h1 class="page-title" id="pageTitle">Danh Sách API</h1>
+      <div class="topbar-actions">
+        <div class="topbar-pill"><span class="status-dot"></span><span>Online</span></div>
+        <div class="topbar-brand">TOOL.ZTGGH.SITE</div>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- ============ API LIST (DEFAULT) ============ -->
+      <div class="view active" id="view-console">
+        <div class="console-wrap">
+          <div class="card api-cats-wrap">
+            <div class="api-cats-label"><svg><use href="#i-grid"/></svg>Chọn loại API</div>
+            <div class="api-cats" id="apiCategories"></div>
+          </div>
+
+          <div class="card api-list-wrap">
+            <div class="api-list-head">
+              <div class="api-list-title"><svg><use href="#i-api"/></svg>API đang hoạt động</div>
+              <div class="api-list-count" id="apiListCount">17 APIs</div>
+            </div>
+            <div class="api-list" id="apiList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ DASHBOARD ============ -->
+      <div class="view" id="view-dashboard">
+        <div class="dash-hero">
+          <h2>ZTGGH API STUDIO</h2>
+          <p>Hiện hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club &amp; Sao789 — 10 phiên mới nhất, JSON 1 dòng tiếng Việt thuần</p>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card card-hover stat-card">
+            <div class="stat-icon"><svg><use href="#i-api"/></svg></div>
+            <div class="stat-label">Tổng Số API</div>
+            <div class="stat-value" id="statTotalApis">17</div>
+            <div class="stat-sub">API đang có sẵn</div>
+          </div>
+          <div class="card card-hover stat-card stat-success">
+            <div class="stat-icon"><svg><use href="#i-bolt"/></svg></div>
+            <div class="stat-label">Đang Hoạt Động</div>
+            <div class="stat-value" id="statActive">17</div>
+            <div class="stat-sub">Cập nhật liên tục</div>
+          </div>
+        </div>
+
+        <div class="dash-actions">
+          <div class="card card-hover action-card" onclick="switchView('console')">
+            <div class="act-icon"><svg><use href="#i-console"/></svg></div>
+            <div>
+              <div class="act-title">Danh Sách API</div>
+              <div class="act-desc">Chạm vào API để sao chép &amp; mở tab mới</div>
+            </div>
+          </div>
+          <div class="card card-hover action-card" onclick="switchView('history')">
+            <div class="act-icon"><svg><use href="#i-history"/></svg></div>
+            <div>
+              <div class="act-title">Lịch Sử Mở</div>
+              <div class="act-desc">Xem lại các API bạn vừa xem</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ HISTORY ============ -->
+      <div class="view" id="view-history">
+        <div class="dash-hero">
+          <h2>Lịch Sử Mở API</h2>
+          <p>Các API bạn đã nhấn xem gần đây.</p>
+        </div>
+        <div class="card list-section" id="historyList"></div>
+      </div>
+
+      <!-- ============ SETTINGS ============ -->
+      <div class="view" id="view-settings">
+        <div class="dash-hero">
+          <h2>Cài Đặt</h2>
+          <p>Tuỳ chỉnh hiển thị ZTGGH API STUDIO.</p>
+        </div>
+        <div class="settings-grid">
+          <div class="card setting-card">
+            <h3><svg><use href="#i-bolt"/></svg>Hiệu ứng</h3>
+            <div class="setting-row">
+              <div>
+                <div style="font-size:14px;font-weight:700">Hạt nền Ambient</div>
+                <div class="setting-desc">Hiệu ứng chấm sáng chuyển động phía sau</div>
+              </div>
+              <div class="toggle on" id="toggleParticles"></div>
+            </div>
+          </div>
+          <div class="card setting-card">
+            <h3><svg><use href="#i-shield"/></svg>Thông tin</h3>
+            <div class="setting-desc">
+              <strong style="color:var(--primary-lavender)">ZTGGH API STUDIO</strong><br>
+              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club &amp; Sao789.<br>
+              <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim)">TOOL.ZTGGH.SITE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Bottom Sheet Linear Drawer -->
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<section class="bottom-sheet" id="bottomSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title-wrap">
+      <div class="api-item-icon" id="sheetIcon" style="width:50px;height:50px;border-radius:16px"></div>
+      <div>
+        <div class="sheet-title" id="sheetTitle">LC79 Hũ (TX)</div>
+        <div class="sheet-sub" id="sheetSub">GET · 10 phiên · JSON 1 dòng</div>
+      </div>
+    </div>
+    <button class="sheet-close" id="sheetClose" aria-label="Đóng">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <div class="sheet-label">Đường dẫn API</div>
+  <div class="url-box" id="sheetUrl"></div>
+
+  <div class="sheet-actions">
+    <button class="btn-big btn-copy" id="btnCopyUrl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+      <span>Sao chép</span>
+    </button>
+    <a class="btn-big btn-open" id="btnOpenTab" href="#" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/>
+      </svg>
+      <span>Mở tab mới</span>
+    </a>
+  </div>
+
+  <div class="preview-card">
+    <div class="preview-head">
+      <span class="preview-status" id="previewStatus">Xem nhanh dữ liệu JSON</span>
+      <button class="preview-copy-mini" id="btnCopyJson">Copy JSON</button>
+    </div>
+    <div class="preview-content" id="previewContent">Đang tải dữ liệu…</div>
+  </div>
+</section>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+'use strict';
+
+const BASE_ORIGIN = window.location.origin.startsWith('http')
+  ? window.location.origin
+  : 'http://127.0.0.1:5000';
+
+const API_CATALOG = {
+  categories: [
+    { id: 'all', name: 'Tất Cả' },
+    { id: 'lc79', name: 'LC79' },
+    { id: 'betvip', name: 'BetVip' },
+    { id: 'hitclub', name: 'HitClub' },
+    { id: 'rikvip', name: 'RikVip' },
+    { id: 'max789', name: 'Max789' },
+    { id: 'b52', name: 'B52Club' },
+    { id: 'sao789', name: 'Sao789' },
+  ],
+  apis: [
+    {
+      id: 'lc79_tx',
+      category: 'lc79',
+      name: 'LC79 Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/lc79/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'lc79_md5',
+      category: 'lc79',
+      name: 'LC79 MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/lc79/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+    {
+      id: 'betvip_tx',
+      category: 'betvip',
+      name: 'BetVip Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/betvip/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'betvip_md5',
+      category: 'betvip',
+      name: 'BetVip MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/betvip/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+    {
+      id: 'hitclub_tx',
+      category: 'hitclub',
+      name: 'HitClub Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/hitclub/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'hitclub_md5',
+      category: 'hitclub',
+      name: 'HitClub MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/hitclub/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+    {
+      id: 'hitclub_sicbo',
+      category: 'hitclub',
+      name: 'HitClub Sicbo',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/hitclub/api/sicbo',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'rikvip_tx',
+      category: 'rikvip',
+      name: 'RikVip Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/rikvip/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'rikvip_md5',
+      category: 'rikvip',
+      name: 'RikVip MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/rikvip/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+    {
+      id: 'rikvip_sicbo',
+      category: 'rikvip',
+      name: 'RikVip Sicbo',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/rikvip/api/sicbo',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'max789_tx',
+      category: 'max789',
+      name: 'Max789 Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/max789/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'max789_md5',
+      category: 'max789',
+      name: 'Max789 MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/max789/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+    {
+      id: 'b52_tx',
+      category: 'b52',
+      name: 'B52Club Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/b52/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'b52_md5',
+      category: 'b52',
+      name: 'B52Club MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/b52/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+    {
+      id: 'b52_sicbo',
+      category: 'b52',
+      name: 'B52Club Sicbo',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/b52/api/sicbo',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'sao789_tx',
+      category: 'sao789',
+      name: 'Sao789 Hũ (TX)',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/sao789/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'sao789_md5',
+      category: 'sao789',
+      name: 'Sao789 MD5',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/sao789/api/md5',
+      icon: 'i-shield',
+      md5: true,
+    },
+  ],
+};
+
+const STORAGE_KEY = 'ztggh_api_history_v2';
+const state = {
+  currentCategory: 'all',
+  particles: true,
+  history: [],
+  currentApi: null,
+  currentRawJson: '',
+};
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+function loadHistory() {
+  try { state.history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { state.history = []; }
+}
+function saveHistory() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history.slice(0, 30))); } catch {}
+}
+
+function toast(msg) {
+  const wrap = $('#toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span>${msg}</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 230); }, 2000);
+}
+
+async function copyText(text, msg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(msg);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast(msg);
+  }
+}
+
+/* ---------- Navigation ---------- */
+const viewTitles = {
+  dashboard: 'Dashboard',
+  console: 'Danh Sách API',
+  history: 'Lịch Sử Mở',
+  settings: 'Cài Đặt',
+};
+function switchView(view) {
+  $$('.view').forEach(v => v.classList.remove('active'));
+  const target = $('#view-' + view);
+  if (target) target.classList.add('active');
+  $$('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === view));
+  $('#pageTitle').textContent = viewTitles[view] || 'ZTGGH';
+  closeSidebar();
+  if (view === 'history') renderHistory();
+}
+window.switchView = switchView;
+
+function openSidebar() { $('#sidebar').classList.add('open'); $('#sidebarBackdrop').classList.add('show'); }
+function closeSidebar() { $('#sidebar').classList.remove('open'); $('#sidebarBackdrop').classList.remove('show'); }
+$('#menuBtn').addEventListener('click', openSidebar);
+$('#sidebarBackdrop').addEventListener('click', closeSidebar);
+$$('.nav-item').forEach(n => n.addEventListener('click', () => switchView(n.dataset.view)));
+
+/* ---------- API Categories & Cards ---------- */
+function renderCategories() {
+  const el = $('#apiCategories');
+  el.innerHTML = API_CATALOG.categories.map(cat => {
+    const count = cat.id === 'all' ? API_CATALOG.apis.length : API_CATALOG.apis.filter(a => a.category === cat.id).length;
+    return `<button class="api-cat ${cat.id === state.currentCategory ? 'active' : ''}" data-cat="${cat.id}">
+      <span>${cat.name}</span><span class="cat-count">${count}</span>
+    </button>`;
+  }).join('');
+  el.querySelectorAll('.api-cat').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.currentCategory = btn.dataset.cat;
+      renderCategories();
+      renderApiList();
+    });
+  });
+}
+
+function renderApiList() {
+  const el = $('#apiList');
+  const list = state.currentCategory === 'all'
+    ? API_CATALOG.apis
+    : API_CATALOG.apis.filter(a => a.category === state.currentCategory);
+
+  $('#apiListCount').textContent = list.length + ' API' + (list.length > 1 ? 's' : '');
+  $('#statTotalApis').textContent = API_CATALOG.apis.length;
+  $('#statActive').textContent = API_CATALOG.apis.length;
+
+  el.innerHTML = list.map(api => `
+    <button class="api-item" data-id="${api.id}">
+      <div class="api-item-icon ${api.md5 ? 'md5' : ''}"><svg><use href="#${api.icon}"/></svg></div>
+      <div class="api-info">
+        <div class="api-badges">
+          <span class="method-pill">${api.method}</span>
+          <span class="api-status">10 Phiên</span>
+        </div>
+        <div class="api-name">${api.name}</div>
+        <div class="api-desc">${api.desc}</div>
+      </div>
+      <div class="api-arrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </button>
+  `).join('');
+
+  el.querySelectorAll('.api-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const api = API_CATALOG.apis.find(a => a.id === item.dataset.id);
+      if (api) openSheet(api);
+    });
+  });
+}
+
+/* ---------- Bottom Sheet ---------- */
+async function openSheet(api) {
+  state.currentApi = api;
+  state.currentRawJson = '';
+
+  const iconEl = $('#sheetIcon');
+  iconEl.innerHTML = `<svg><use href="#${api.icon}"/></svg>`;
+  iconEl.className = 'api-item-icon' + (api.md5 ? ' md5' : '');
+
+  $('#sheetTitle').textContent = api.name;
+  $('#sheetSub').textContent = `${api.method} · ${api.desc}`;
+  $('#sheetUrl').textContent = api.endpoint;
+  $('#btnOpenTab').href = api.endpoint;
+  $('#previewStatus').textContent = 'Đang tải dữ liệu…';
+  $('#previewContent').textContent = 'Đang kết nối API…';
+
+  $('#sheetBackdrop').classList.add('open');
+  $('#bottomSheet').classList.add('open');
+
+  state.history.unshift({ id: api.id, name: api.name, endpoint: api.endpoint, time: Date.now() });
+  saveHistory();
+
+  try {
+    const t0 = performance.now();
+    const res = await fetch(api.endpoint, { cache: 'no-store' });
+    const ms = Math.round(performance.now() - t0);
+    const text = await res.text();
+    state.currentRawJson = text;
+    $('#previewStatus').textContent = res.ok ? `HTTP ${res.status} · ${ms}ms` : `HTTP ${res.status}`;
+    $('#previewContent').textContent = text || '[]';
+  } catch {
+    $('#previewStatus').textContent = 'Không thể xem trước';
+    $('#previewContent').textContent = 'Nhấn "Mở tab mới" để xem trực tiếp dữ liệu JSON.';
+  }
+}
+
+function closeSheet() {
+  $('#sheetBackdrop').classList.remove('open');
+  $('#bottomSheet').classList.remove('open');
+}
+$('#sheetBackdrop').addEventListener('click', closeSheet);
+$('#sheetClose').addEventListener('click', closeSheet);
+$('#btnCopyUrl').addEventListener('click', () => {
+  if (state.currentApi) copyText(state.currentApi.endpoint, 'Đã sao chép link API!');
+});
+$('#btnCopyJson').addEventListener('click', () => {
+  if (state.currentRawJson) copyText(state.currentRawJson, 'Đã sao chép JSON!');
+  else if (state.currentApi) copyText(state.currentApi.endpoint, 'Đã sao chép link API!');
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+/* ---------- History ---------- */
+function renderHistory() {
+  const el = $('#historyList');
+  if (!state.history.length) {
+    el.innerHTML = `<div class="empty-state"><svg><use href="#i-history"/></svg><p>Chưa có lịch sử mở API nào.</p></div>`;
+    return;
+  }
+  el.innerHTML = state.history.map((h, i) => {
+    const d = new Date(h.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return `<div class="list-item" data-idx="${i}">
+      <span class="method-pill">GET</span>
+      <span class="list-url"><strong style="color:#fff;font-family:inherit">${h.name}</strong> · ${h.endpoint}</span>
+      <span class="list-time">${d}</span>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.list-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const h = state.history[Number(item.dataset.idx)];
+      const api = API_CATALOG.apis.find(a => a.id === h.id);
+      if (api) openSheet(api);
+    });
+  });
+}
+
+/* ---------- Settings ---------- */
+$('#toggleParticles').addEventListener('click', function () {
+  state.particles = !state.particles;
+  this.classList.toggle('on', state.particles);
+  $('#bgCanvas').style.opacity = state.particles ? '0.55' : '0';
+});
+
+/* ---------- Particles ---------- */
+function initParticles() {
+  const canvas = $('#bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let dots = [];
+  const resize = () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const count = Math.min(48, Math.floor((canvas.width * canvas.height) / 28000));
+    dots = Array.from({ length: count }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: (Math.random() - 0.5) * 0.25,
+      r: Math.random() * 1.5 + 0.4,
+      a: Math.random() * 0.35 + 0.12,
+    }));
+  };
+  resize();
+  window.addEventListener('resize', resize);
+  const loop = () => {
+    if (state.particles) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      dots.forEach(d => {
+        d.x += d.vx; d.y += d.vy;
+        if (d.x < 0) d.x = canvas.width; if (d.x > canvas.width) d.x = 0;
+        if (d.y < 0) d.y = canvas.height; if (d.y > canvas.height) d.y = 0;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(196,181,253,${d.a})`;
+        ctx.fill();
+      });
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+// Khóa zoom pinch trên iOS Safari
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+loadHistory();
+renderCategories();
+renderApiList();
+initParticles();
+</script>
+</body>
+</html>

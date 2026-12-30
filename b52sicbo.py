@@ -1,0 +1,164 @@
+from flask import Flask, Blueprint, Response
+from flask_cors import CORS
+import json
+import logging
+import os
+import threading
+import time
+from datetime import datetime
+import requests
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+SICBO_BASE_URL = "https://api.wsmt8g.cc/v2/history/getLastResult"
+SICBO_PARAMS = {
+    "gameId": "ktrng_3996",
+    "tableId": "39961215743193",
+    "size": 100,
+    "curPage": 1,
+}
+POLL_INTERVAL = 5
+MAX_HISTORY = 100
+DEFAULT_LIMIT = 10
+DATA_FILE = "b52_sicbo.json"
+CREATOR_ID = "HuyDaiXuVn"
+
+bp = Blueprint("b52sicbo", __name__)
+
+sicbo_history = []
+history_lock = threading.Lock()
+last_phien = None
+
+
+def load_history():
+    if not os.path.exists(DATA_FILE):
+        return []
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, list) else []
+    except Exception as e:
+        logger.warning(f"⚠️ Không thể đọc {DATA_FILE}: {e}")
+        return []
+
+
+def save_history(history):
+    try:
+        with open(DATA_FILE, "w", encoding="utf-8") as f:
+            json.dump(history, f, ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        logger.error(f"❌ Lỗi lưu {DATA_FILE}: {e}")
+
+
+def json_response(data, status=200):
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return Response(payload, status=status, mimetype="application/json; charset=utf-8")
+
+
+def to_sicbo_entry(item):
+    faces = item.get("facesList") if isinstance(item.get("facesList"), list) else []
+    faces = (list(faces[:3]) + [None] * 3)[:3]
+    score = item.get("score")
+    if score is None:
+        score = sum(x for x in faces if isinstance(x, (int, float)))
+    ket_qua = "Tài" if score >= 11 else "Xỉu"
+    return {
+        "phien": item.get("gameNum", ""),
+        "xuc_xac_1": faces[0],
+        "xuc_xac_2": faces[1],
+        "xuc_xac_3": faces[2],
+        "tong": score,
+        "ket_qua": ket_qua,
+        "id": CREATOR_ID,
+    }
+
+
+def fetch_and_process():
+    global last_phien
+    try:
+        response = requests.get(SICBO_BASE_URL, params=SICBO_PARAMS, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        result_list = []
+        if isinstance(data, dict):
+            d = data.get("data")
+            if isinstance(d, dict):
+                result_list = d.get("resultList", [])
+            elif isinstance(d, list):
+                result_list = d
+
+        if not result_list or not isinstance(result_list, list):
+            return
+
+        entries = [to_sicbo_entry(r) for r in result_list[:MAX_HISTORY]]
+        newest_phien = entries[0]["phien"]
+
+        with history_lock:
+            sicbo_history.clear()
+            sicbo_history.extend(entries)
+            if newest_phien != last_phien:
+                last_phien = newest_phien
+                save_history(sicbo_history)
+                e = sicbo_history[0]
+                logger.info(
+                    f"[🎲🧨] [B52-SICBO] Phiên {e['phien']} - {e['xuc_xac_1']}-{e['xuc_xac_2']}-{e['xuc_xac_3']} "
+                    f"➜ tổng: {e['tong']}, kết quả: {e['ket_qua']} ({datetime.now().strftime('%H:%M:%S')})"
+                )
+    except requests.exceptions.RequestException as e:
+        logger.error(f"❌ Lỗi fetch dữ liệu B52 Sicbo: {e}")
+    except Exception as e:
+        logger.error(f"❌ Lỗi xử lý dữ liệu B52 Sicbo: {e}")
+
+
+_started = False
+_start_lock = threading.Lock()
+
+
+def start_background():
+    global _started, last_phien
+    with _start_lock:
+        if _started:
+            return
+        _started = True
+        saved = load_history()
+        if saved:
+            with history_lock:
+                sicbo_history.extend(saved[:MAX_HISTORY])
+                last_phien = sicbo_history[0].get("phien") if sicbo_history else None
+
+        def poll_loop():
+            while True:
+                fetch_and_process()
+                time.sleep(POLL_INTERVAL)
+
+        threading.Thread(target=poll_loop, daemon=True).start()
+
+
+@bp.route("/b52/api/sicbo", methods=["GET"])
+def get_sicbo():
+    """Trả về 10 phiên B52Club Sicbo mới nhất dạng JSON 1 dòng tiếng Việt thuần."""
+    with history_lock:
+        return json_response(sicbo_history[:DEFAULT_LIMIT])
+
+
+@bp.route("/b52/api/sicbo/history/<int:n>", methods=["GET"])
+def get_sicbo_history_n(n):
+    limit = max(1, min(n, MAX_HISTORY))
+    with history_lock:
+        return json_response(sicbo_history[:limit])
+
+
+def create_app():
+    app = Flask(__name__)
+    CORS(app)
+    app.register_blueprint(bp)
+    start_background()
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5015))
+    app.run(host="0.0.0.0", port=port, debug=False)
