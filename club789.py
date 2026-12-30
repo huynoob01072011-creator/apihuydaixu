@@ -1,17 +1,22 @@
 """
-club789.py — CHỈ lấy Tài Xỉu 789Club (wss://ws-mini.atpman.net/websocket).
-- Zone: MiniGame | Plugin: taixiuCommonPlugin | sub: cmd 2100 | result: cmd 2106, 2116 + htr
-- Quản lý session tự động từ 789club_session.json hoặc env C789_ACCESS_TOKEN
-  (auto refresh qua loginAccessToken / refreshToken).
-- Lưu lịch sử vào 789club_tx.json, tối đa 100 phiên, mặc định trả 10 phiên mới nhất.
-- Format JSON 1 dòng tiếng Việt thuần, id="HuyDaiXuVn", không dấu '#' ở phien.
+club789.py — Gộp toàn bộ logic 789Club (c789-url, http, login, session, ws-client)
+vào 1 file Python duy nhất, CHỈ lấy Tài Xỉu 789Club (789-tai-xiu).
+- Auto-login /id bằng command=loginWebHash (MD5 hash + persistent deviceId)
+  từ 789club_account.json hoặc env C789_USERNAME / C789_PASSWORD.
+- Auto-refresh bằng loginAccessToken / refreshToken, lưu tại 789club_session.json.
+- Kết nối WS wss://ws-mini.atpman.net/websocket (MiniGame / taixiuCommonPlugin / cmd 2100).
+- Lưu lịch sử vào 789club_tx.json (tối đa 100 phiên, mặc định trả 10 phiên mới nhất).
+- Chuẩn JSON 1 dòng tiếng Việt thuần, id="HuyDaiXuVn", không dấu '#' ở phien.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
+import hashlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 import urllib.parse
@@ -35,21 +40,50 @@ bp = Blueprint("club789", __name__)
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "789club_tx.json"
+ACCOUNT_FILE = Path(os.environ.get("C789_ACCOUNT_FILE", str(BASE_DIR / "789club_account.json")))
 SESSION_FILE = Path(os.environ.get("C789_SESSION_FILE", str(BASE_DIR / "789club_session.json")))
+DEVICE_FILE = Path(f"{SESSION_FILE}.device")
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/158.0.0.0 Safari/537.36"
 )
 
-DEFAULT_C789_URL = os.environ.get("C789_URL", "https://play.789club.hamburg").rstrip("/")
-DEFAULT_C789_API = os.environ.get("C789_API_ORIGIN", "https://api.atpman.net").rstrip("/")
+# ===================== C789 URL CONFIG (từ c789-url.js) =====================
+DEFAULT_C789_URL = "https://play.789club.hamburg"
+DEFAULT_API_ORIGIN = "https://api.atpman.net"
+DEFAULT_LOGIN_SECRET = "YICQFXSBCASEMZWKJBQH"
+DEFAULT_BRAND = "789.club"
+DEFAULT_PLATFORM_ID = 4
+
+
+def normalize_c789_url(value: str, fallback: str = DEFAULT_C789_URL) -> str:
+    raw = str(value or fallback).strip()
+    if not raw:
+        raw = fallback
+    if not re.match(r"^https?://", raw, re.IGNORECASE):
+        raw = f"https://{raw}"
+    parsed = urllib.parse.urlsplit(raw)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        parsed = urllib.parse.urlsplit(fallback)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
+def c789_origin() -> str:
+    return normalize_c789_url(os.environ.get("C789_URL", DEFAULT_C789_URL), DEFAULT_C789_URL)
+
+
+def c789_api_origin() -> str:
+    return normalize_c789_url(os.environ.get("C789_API_ORIGIN", DEFAULT_API_ORIGIN), DEFAULT_API_ORIGIN)
+
 
 WS_URL = os.environ.get("C789_WS_URL", "wss://ws-mini.atpman.net/websocket")
 ZONE = "MiniGame"
 PING_ZONE = "Simms"
 PLUGIN = "taixiuCommonPlugin"
 SUB_CMD = 2100
+SNAPSHOT_CMDS = (2100, 2105, 2107, 2110, 2111)
 RESULT_CMDS = (2106, 2116)
 
 CREATOR_ID = "HuyDaiXuVn"
@@ -90,6 +124,232 @@ def _set_status(status: str, error: Optional[str] = None) -> None:
     _status["updated_at"] = _now_iso()
 
 
+# ===================== HTTP & LOGIN (từ http.js + login.js + session.js) =====================
+
+def _unwrap_auth(val: Any) -> Optional[Dict[str, Any]]:
+    cur = val
+    for _ in range(5):
+        if not isinstance(cur, dict):
+            return None
+        if cur.get("accessToken") and cur.get("info") and cur.get("signature"):
+            return cur
+        cur = cur.get("data")
+    return None
+
+
+def _get_device_id() -> str:
+    try:
+        if DEVICE_FILE.exists():
+            val = DEVICE_FILE.read_text(encoding="utf-8").strip()
+            if val:
+                return val
+    except Exception:
+        pass
+    raw = base64.b64encode(os.urandom(15)).decode("ascii")
+    val = re.sub(r"[^a-zA-Z0-9]", "", raw)[:20]
+    try:
+        DEVICE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DEVICE_FILE.write_text(val, encoding="utf-8")
+    except Exception:
+        pass
+    return val
+
+
+def _login_hash(username: str, password: str, platform_id: int, device_id: str, timestamp: str, secret: str) -> str:
+    text = f"{username}{password}{platform_id}{device_id}{timestamp}{secret}"
+    return hashlib.md5(text.encode("utf-8")).hexdigest()
+
+
+def _load_account() -> Tuple[str, str]:
+    u = os.environ.get("C789_USERNAME", "").strip()
+    p = os.environ.get("C789_PASSWORD", "").strip()
+    if u and p:
+        return u, p
+    if ACCOUNT_FILE.exists():
+        try:
+            data = json.loads(ACCOUNT_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                u = str(data.get("username") or "").strip()
+                p = str(data.get("password") or "").strip()
+                if u and p:
+                    return u, p
+        except Exception as exc:
+            logger.warning("⚠️ [789Club] Không đọc được %s: %s", ACCOUNT_FILE.name, exc)
+    return "", ""
+
+
+class C789Session:
+    """Quản lý session 789Club đầy đủ: load, auto-refresh, và auto loginWebHash."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self.auth: Optional[Dict[str, Any]] = None
+        self._load()
+
+    def _headers(self, token: str = "") -> Dict[str, str]:
+        origin = c789_origin()
+        h = {
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
+            "Origin": origin,
+            "Referer": f"{origin}/",
+            "User-Agent": USER_AGENT,
+        }
+        if token:
+            h["Authorization"] = token
+        return h
+
+    def _load(self) -> None:
+        if SESSION_FILE.exists():
+            try:
+                raw = json.loads(SESSION_FILE.read_text(encoding="utf-8"))
+                self.auth = _unwrap_auth(raw)
+            except Exception as exc:
+                logger.warning("⚠️ [789Club] Không đọc được %s: %s", SESSION_FILE.name, exc)
+
+    def _save(self) -> None:
+        if not self.auth:
+            return
+        try:
+            SESSION_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = SESSION_FILE.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.auth, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(tmp, SESSION_FILE)
+        except Exception as exc:
+            logger.warning("⚠️ [789Club] Không lưu được %s: %s", SESSION_FILE.name, exc)
+
+    @property
+    def token(self) -> str:
+        env_tok = os.environ.get("C789_ACCESS_TOKEN", "").strip()
+        if env_tok:
+            return env_tok
+        return str((self.auth or {}).get("accessToken") or "")
+
+    @property
+    def ws_token(self) -> str:
+        a = self.auth or {}
+        info = a.get("info") if isinstance(a.get("info"), dict) else {}
+        return str(a.get("wsToken") or info.get("wsToken") or self.token)
+
+    def login_options(self) -> Dict[str, Any]:
+        a = self.auth or {}
+        return {
+            "info": json.dumps(a.get("info") or {}, separators=(",", ":"), ensure_ascii=False),
+            "signature": str(a.get("signature") or ""),
+        }
+
+    def http_login(self) -> bool:
+        username, password = _load_account()
+        if not username or not password:
+            return False
+        api_origin = c789_api_origin()
+        device_id = os.environ.get("C789_DEVICE_ID", "").strip() or _get_device_id()
+        platform_id = int(os.environ.get("C789_PLATFORM_ID", str(DEFAULT_PLATFORM_ID)) or DEFAULT_PLATFORM_ID)
+        brand = os.environ.get("C789_BRAND", DEFAULT_BRAND).strip() or DEFAULT_BRAND
+        secret = os.environ.get("C789_LOGIN_SECRET", DEFAULT_LOGIN_SECRET).strip() or DEFAULT_LOGIN_SECRET
+        timestamp = str(int(time.time() * 1000))
+        payload = {
+            "command": "loginWebHash",
+            "username": username,
+            "password": password,
+            "platformId": platform_id,
+            "advId": "",
+            "deviceId": device_id,
+            "hash": _login_hash(username, password, platform_id, device_id, timestamp, secret),
+            "brand": brand,
+            "sessionId": "",
+            "timestamp": timestamp,
+        }
+        headers = self._headers()
+        headers["Content-Type"] = "application/json; charset=UTF-8"
+        try:
+            r = requests.post(f"{api_origin}/id", json=payload, headers=headers, timeout=20)
+            if not r.ok:
+                logger.warning("⚠️ [789Club] loginWebHash HTTP %d", r.status_code)
+                return False
+            data = r.json()
+            status = data.get("status") if isinstance(data, dict) else None
+            if status is not None and int(status) != 0:
+                msg = (data.get("data") or {}).get("message") or data.get("message") or f"status={status}"
+                logger.warning("⚠️ [789Club] loginWebHash từ chối: %s", msg)
+                return False
+            unwrapped = _unwrap_auth(data)
+            if unwrapped:
+                self.auth = unwrapped
+                self._save()
+                logger.info("✅ [789Club] Đăng nhập loginWebHash thành công.")
+                return True
+        except Exception as exc:
+            logger.warning("⚠️ [789Club] Lỗi loginWebHash: %s", exc)
+        return False
+
+    def refresh(self, force: bool = False) -> bool:
+        with self._lock:
+            if not self.auth:
+                self._load()
+            exp = int((self.auth or {}).get("expireIn") or 0)
+            now_ms = int(time.time() * 1000)
+            if not force and self.auth and exp > now_ms + 60_000:
+                return True
+
+            api_origin = c789_api_origin()
+            # 1) Thử loginAccessToken
+            if self.token:
+                try:
+                    r = requests.get(
+                        f"{api_origin}/id?command=loginAccessToken",
+                        headers=self._headers(self.token),
+                        timeout=20,
+                    )
+                    if r.ok:
+                        unwrapped = _unwrap_auth(r.json())
+                        if unwrapped:
+                            self.auth = unwrapped
+                            self._save()
+                            return True
+                except Exception:
+                    pass
+
+            # 2) Thử refreshToken
+            rt = (self.auth or {}).get("refreshToken") or (
+                ((self.auth or {}).get("info") or {}).get("refreshToken")
+                if isinstance((self.auth or {}).get("info"), dict)
+                else ""
+            )
+            if rt:
+                try:
+                    url = f"{api_origin}/id?command=refreshToken&refreshToken={urllib.parse.quote(str(rt))}"
+                    r = requests.get(url, headers=self._headers(self.token), timeout=20)
+                    if r.ok:
+                        body = r.json()
+                        new_tok = (body.get("data") or {}).get("accessToken") if isinstance(body, dict) else None
+                        if new_tok:
+                            r2 = requests.get(
+                                f"{api_origin}/id?command=loginAccessToken",
+                                headers=self._headers(new_tok),
+                                timeout=20,
+                            )
+                            if r2.ok:
+                                unwrapped = _unwrap_auth(r2.json())
+                                if unwrapped:
+                                    self.auth = unwrapped
+                                    self._save()
+                                    return True
+                except Exception:
+                    pass
+
+            # 3) Cuối cùng thử loginWebHash từ 789club_account.json / env
+            if self.http_login():
+                return True
+
+            return bool(self.auth and self.ws_token)
+
+
+SESSION = C789Session()
+
+
+# ===================== LƯU TRỮ LỊCH SỬ =====================
+
 def _load_history() -> None:
     global _tx_history, _seen_sessions
     if not DATA_FILE.exists():
@@ -99,7 +359,11 @@ def _load_history() -> None:
         if isinstance(rows, list):
             with _history_lock:
                 _tx_history = rows[:MAX_HISTORY]
-                _seen_sessions = {str(_clean_phien(r.get("phien"))) for r in _tx_history if isinstance(r, dict) and r.get("phien") is not None}
+                _seen_sessions = {
+                    str(_clean_phien(r.get("phien")))
+                    for r in _tx_history
+                    if isinstance(r, dict) and r.get("phien") is not None
+                }
     except Exception as exc:
         logger.warning("⚠️ [789Club] Không đọc được %s: %s", DATA_FILE.name, exc)
 
@@ -155,126 +419,6 @@ def _record_row(phien: Any, d1: int, d2: int, d3: int) -> bool:
     return True
 
 
-def _unwrap_auth(val: Any) -> Optional[Dict[str, Any]]:
-    cur = val
-    for _ in range(5):
-        if not isinstance(cur, dict):
-            return None
-        if cur.get("accessToken") and cur.get("info") and cur.get("signature"):
-            return cur
-        cur = cur.get("data")
-    return None
-
-
-class C789Session:
-    """Quản lý session 789Club (đọc file JSON / env, tự refresh)."""
-
-    def __init__(self, api_base: str, origin: str, session_file: Path, env_token_key: str) -> None:
-        self.api_base = api_base.rstrip("/")
-        self.origin = origin.rstrip("/")
-        self.session_file = session_file
-        self.env_token_key = env_token_key
-        self._lock = threading.Lock()
-        self.auth: Optional[Dict[str, Any]] = None
-        self._load()
-
-    def _load(self) -> None:
-        if self.session_file.exists():
-            try:
-                raw = json.loads(self.session_file.read_text(encoding="utf-8"))
-                self.auth = _unwrap_auth(raw)
-            except Exception as exc:
-                logger.warning("[789club] Không đọc được %s: %s", self.session_file.name, exc)
-
-    def _save(self) -> None:
-        if not self.auth:
-            return
-        try:
-            tmp = self.session_file.with_suffix(".tmp")
-            tmp.write_text(json.dumps(self.auth, ensure_ascii=False, indent=2), encoding="utf-8")
-            os.replace(tmp, self.session_file)
-        except Exception:
-            pass
-
-    @property
-    def token(self) -> str:
-        env_tok = os.environ.get(self.env_token_key, "").strip()
-        if env_tok:
-            return env_tok
-        return str((self.auth or {}).get("accessToken") or "")
-
-    @property
-    def ws_token(self) -> str:
-        a = self.auth or {}
-        info = a.get("info") if isinstance(a.get("info"), dict) else {}
-        return str(a.get("wsToken") or info.get("wsToken") or self.token)
-
-    def login_options(self) -> Dict[str, Any]:
-        a = self.auth or {}
-        return {
-            "info": json.dumps(a.get("info") or {}, separators=(",", ":"), ensure_ascii=False),
-            "signature": str(a.get("signature") or ""),
-        }
-
-    def refresh(self, force: bool = False) -> bool:
-        with self._lock:
-            if not self.auth:
-                self._load()
-            if not self.auth and not self.token:
-                return False
-            exp = int((self.auth or {}).get("expireIn") or 0)
-            now_ms = int(time.time() * 1000)
-            if not force and exp > now_ms + 60_000:
-                return True
-
-            headers = {
-                "Accept": "application/json",
-                "Origin": self.origin,
-                "Referer": f"{self.origin}/",
-                "User-Agent": USER_AGENT,
-            }
-            if self.token:
-                headers["Authorization"] = self.token
-            try:
-                r = requests.get(f"{self.api_base}/id?command=loginAccessToken", headers=headers, timeout=20)
-                if r.ok:
-                    unwrapped = _unwrap_auth(r.json())
-                    if unwrapped:
-                        self.auth = unwrapped
-                        self._save()
-                        return True
-            except Exception:
-                pass
-
-            rt = (self.auth or {}).get("refreshToken") or (
-                ((self.auth or {}).get("info") or {}).get("refreshToken")
-                if isinstance((self.auth or {}).get("info"), dict)
-                else ""
-            )
-            if rt:
-                try:
-                    u = f"{self.api_base}/id?command=refreshToken&refreshToken={urllib.parse.quote(str(rt))}"
-                    r = requests.get(u, headers=headers, timeout=20)
-                    if r.ok:
-                        d = r.json()
-                        new_tok = (d.get("data") or {}).get("accessToken") if isinstance(d, dict) else None
-                        if new_tok:
-                            headers["Authorization"] = new_tok
-                            r2 = requests.get(f"{self.api_base}/id?command=loginAccessToken", headers=headers, timeout=20)
-                            if r2.ok:
-                                unwrapped = _unwrap_auth(r2.json())
-                                if unwrapped:
-                                    self.auth = unwrapped
-                                    self._save()
-                                    return True
-                except Exception:
-                    pass
-            return bool(self.token)
-
-
-SESSION = C789Session(DEFAULT_C789_API, DEFAULT_C789_URL, SESSION_FILE, "C789_ACCESS_TOKEN")
-
-
 def _extract_dice(obj: Any) -> Optional[Tuple[Any, int, int, int]]:
     if not isinstance(obj, dict):
         return None
@@ -294,6 +438,8 @@ def _extract_dice(obj: Any) -> Optional[Tuple[Any, int, int, int]]:
     return None
 
 
+# ===================== WEBSOCKET CLIENT (từ ws-client.js) =====================
+
 async def _run_tx_loop() -> None:
     if websockets is None:
         _set_status("error", "Thiếu thư viện websockets")
@@ -302,7 +448,7 @@ async def _run_tx_loop() -> None:
     while not _stop_event.is_set():
         try:
             if not SESSION.refresh():
-                _set_status("waiting_session", f"Cần file {SESSION.session_file.name} hoặc env C789_ACCESS_TOKEN")
+                _set_status("waiting_session", f"Cần {ACCOUNT_FILE.name} hoặc {SESSION_FILE.name}")
                 await asyncio.sleep(30)
                 continue
 
@@ -313,7 +459,7 @@ async def _run_tx_loop() -> None:
             _set_status("connecting")
             async with websockets.connect(
                 target,
-                additional_headers={"Origin": DEFAULT_C789_URL, "User-Agent": USER_AGENT},
+                additional_headers={"Origin": c789_origin(), "User-Agent": USER_AGENT},
                 max_size=10 * 1024 * 1024,
                 open_timeout=20,
             ) as ws:
@@ -352,7 +498,7 @@ async def _run_tx_loop() -> None:
                                 await ws.send(json.dumps([6, ZONE, PLUGIN, {"cmd": SUB_CMD}]))
                                 logger.info("✅ [789Club-TX] Đã đăng nhập & đăng ký cmd %d.", SUB_CMD)
                             else:
-                                _set_status("auth_retry", "Token bị từ chối, thử refresh lại")
+                                _set_status("auth_retry", "Token bị từ chối, thử refresh/login lại")
                                 SESSION.refresh(force=True)
                                 await asyncio.sleep(30)
                                 break
@@ -364,7 +510,7 @@ async def _run_tx_loop() -> None:
                                     if ex:
                                         _record_row(*ex)
                             cmd = payload.get("cmd")
-                            if cmd in RESULT_CMDS or cmd in (2100, 2105, 2107, 2110, 2111):
+                            if cmd in RESULT_CMDS or cmd in SNAPSHOT_CMDS:
                                 ex = _extract_dice(payload)
                                 if ex:
                                     _record_row(*ex)
