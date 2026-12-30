@@ -1,0 +1,13 @@
+{
+  "name": "lc79-baccarat-sexy",
+  "version": "1.0.0",
+  "private": true,
+  "main": "baccaratsexy.js",
+  "scripts": {
+    "start": "node baccaratsexy.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "express": "^4.21.2"
+  }
+}
