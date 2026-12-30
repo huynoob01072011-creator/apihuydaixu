@@ -35,18 +35,24 @@ last_sid_md5 = None
 AUTH_URL = "https://api.api-sao789.space/id/res"
 AUTH_HEADERS = {
     "Host": "api.api-sao789.space",
-    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
-    "Content-Type": "application/json",
-    "Origin": "https://play.cxvcxv123.online",
-    "Referer": "https://play.cxvcxv123.online/",
-    "mc": "YUdsaGJHUm9iQT09fDQ1fDE3OTg2MTA4NzA4ODh8OGY1MTA4MjMyMTQzZjA2NGY5ZWVhYjI5MjJkNDNhNjFfNmY1NmM5ZDA4OWZlZWFmODE1YWI0NmYxYzBkZDFiZWV8MTdjMjZlMGM0ZDgzNGVlOWU5YjY3MGZlZTEyNjU1YTV8RjhDRjE2Qg==",
+    "accept": "*/*",
+    "content-type": "application/json",
+    "sec-fetch-site": "cross-site",
+    "origin": "https://play.cxvcxv123.online",
+    "mc": "YVdKb1oyUnBhZz09fC0xMXwxNzk4NjExNDg3Njk3fDJjMmU4MTc1YjhjY2JiYzM2ZWVkNWQ4YmIyNDFkNTMzXzk5MTQ1ZWQ3NzM4MGFlZGY1NTMzZDc2MTUxNjU5ZGQ4fGQ1Y2ViNzUyMWU4MDdjOGViYmZmY2Q5ZGUzZTg5MTM2fDM5NjlDQ0VB",
+    "sec-fetch-mode": "cors",
+    "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+    "referer": "https://play.cxvcxv123.online/",
+    "sec-fetch-dest": "empty",
+    "accept-language": "vi-VN,vi;q=0.9",
+    "priority": "u=3, i",
 }
 AUTH_PAYLOAD = {
     "command": "login2",
+    "username": "HuyDaiXuSao789",
+    "password": "GiaHuy2011@",
     "deviceId": "25018760511515148584439024",
-    "password": "HuyDaiXuSao789",
     "platformId": 4,
-    "username": "GiaHuy2011@",
 }
 WS_BASE = "wss://api.api-sao789.space/websocket?d="
 WS_HEADERS = {
