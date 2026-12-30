@@ -65,7 +65,7 @@ def to_sicbo_entry(item):
         score = sum(x for x in faces if isinstance(x, (int, float)))
     ket_qua = "Tài" if score >= 11 else "Xỉu"
     return {
-        "phien": item.get("gameNum", ""),
+        "phien": int(str(item.get("gameNum", "")).strip().lstrip("#")) if str(item.get("gameNum", "")).strip().lstrip("#").isdigit() else str(item.get("gameNum", "")).strip().lstrip("#"),
         "xuc_xac_1": faces[0],
         "xuc_xac_2": faces[1],
         "xuc_xac_3": faces[2],

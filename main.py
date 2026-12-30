@@ -19,6 +19,7 @@ import b52md5
 import b52sicbo
 import haywin
 import haywinmd5
+import sunwin
 import sunwinsicbo
 import sicbo789
 
@@ -36,7 +37,7 @@ modules = [
     max789, max789md5,
     b52, b52md5, b52sicbo,
     haywin, haywinmd5,
-    sunwinsicbo,
+    sunwin, sunwinsicbo,
     sicbo789,
 ]
 for mod in modules:
@@ -80,6 +81,7 @@ if __name__ == "__main__":
         ("B52Club Sicbo", "/b52/api/sicbo"),
         ("HayWin Hũ (TX)", "/haywin/api/tx"),
         ("HayWin MD5", "/haywin/api/md5"),
+        ("SunWin Hũ (TX)", "/sunwin/api/tx"),
         ("SunWin Sicbo", "/sunwin/api/sicbo"),
         ("789 Sicbo", "/789/api/sicbo"),
     ]
