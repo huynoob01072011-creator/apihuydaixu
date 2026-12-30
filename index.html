@@ -522,7 +522,7 @@ button,a{cursor:pointer;touch-action:manipulation}
       <div class="view" id="view-dashboard">
         <div class="dash-hero">
           <h2>ZTGGH API STUDIO</h2>
-          <p>Hiện hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club &amp; Sao789 — 10 phiên mới nhất, JSON 1 dòng tiếng Việt thuần</p>
+          <p>Hiện hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin &amp; 789Club — 10 phiên mới nhất, JSON 1 dòng tiếng Việt thuần</p>
         </div>
 
         <div class="dash-grid">
@@ -588,7 +588,7 @@ button,a{cursor:pointer;touch-action:manipulation}
             <h3><svg><use href="#i-shield"/></svg>Thông tin</h3>
             <div class="setting-desc">
               <strong style="color:var(--primary-lavender)">ZTGGH API STUDIO</strong><br>
-              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club &amp; Sao789.<br>
+              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin &amp; 789Club.<br>
               <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim)">TOOL.ZTGGH.SITE</span>
             </div>
           </div>
@@ -660,7 +660,9 @@ const API_CATALOG = {
     { id: 'rikvip', name: 'RikVip' },
     { id: 'max789', name: 'Max789' },
     { id: 'b52', name: 'B52Club' },
-    { id: 'sao789', name: 'Sao789' },
+    { id: 'haywin', name: 'HayWin' },
+    { id: 'sunwin', name: 'SunWin' },
+    { id: '789club', name: '789Club' },
   ],
   apis: [
     {
@@ -814,24 +816,44 @@ const API_CATALOG = {
       md5: false,
     },
     {
-      id: 'sao789_tx',
-      category: 'sao789',
-      name: 'Sao789 Hũ (TX)',
+      id: 'haywin_tx',
+      category: 'haywin',
+      name: 'HayWin Hũ (TX)',
       desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
       method: 'GET',
-      endpoint: BASE_ORIGIN + '/sao789/api/tx',
+      endpoint: BASE_ORIGIN + '/haywin/api/tx',
       icon: 'i-dice',
       md5: false,
     },
     {
-      id: 'sao789_md5',
-      category: 'sao789',
-      name: 'Sao789 MD5',
+      id: 'haywin_md5',
+      category: 'haywin',
+      name: 'HayWin MD5',
       desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
       method: 'GET',
-      endpoint: BASE_ORIGIN + '/sao789/api/md5',
+      endpoint: BASE_ORIGIN + '/haywin/api/md5',
       icon: 'i-shield',
       md5: true,
+    },
+    {
+      id: 'sunwin_sicbo',
+      category: 'sunwin',
+      name: 'SunWin Sicbo',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/sunwin/api/sicbo',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'sicbo_789',
+      category: '789club',
+      name: '789 Sicbo',
+      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/789/api/sicbo',
+      icon: 'i-dice',
+      md5: false,
     },
   ],
 };

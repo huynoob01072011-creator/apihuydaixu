@@ -17,14 +17,17 @@ import max789md5
 import b52
 import b52md5
 import b52sicbo
-import sao789
+import haywin
+import haywinmd5
+import sunwinsicbo
+import sicbo789
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__, static_folder=BASE_DIR)
 CORS(app)
 
-# Đăng ký toàn bộ blueprint API: LC79, BetVip, HitClub, RikVip, Max789, B52Club & Sao789
+# Đăng ký toàn bộ blueprint API: LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin & 789Club
 modules = [
     lc79, lc79md5,
     betvip, betvipmd5,
@@ -32,7 +35,9 @@ modules = [
     rikvip, rikvipmd5, rikvipsicbo,
     max789, max789md5,
     b52, b52md5, b52sicbo,
-    sao789,
+    haywin, haywinmd5,
+    sunwinsicbo,
+    sicbo789,
 ]
 for mod in modules:
     app.register_blueprint(mod.bp)
@@ -73,8 +78,10 @@ if __name__ == "__main__":
         ("B52Club Hũ (TX)", "/b52/api/tx"),
         ("B52Club MD5", "/b52/api/md5"),
         ("B52Club Sicbo", "/b52/api/sicbo"),
-        ("Sao789 Hũ (TX)", "/sao789/api/tx"),
-        ("Sao789 MD5", "/sao789/api/md5"),
+        ("HayWin Hũ (TX)", "/haywin/api/tx"),
+        ("HayWin MD5", "/haywin/api/md5"),
+        ("SunWin Sicbo", "/sunwin/api/sicbo"),
+        ("789 Sicbo", "/789/api/sicbo"),
     ]
     for label, path in routes:
         print(f"   • {label:<18} http://127.0.0.1:{port}{path}")
