@@ -1,0 +1,11 @@
+{
+  "origin": "https://web.sunwin.consulting/",
+  "referer": "https://web.sunwin.consulting/",
+  "proxy_api_url": "https://sunwin-id-proxy.nguyennhanytbbbb.workers.dev/id",
+  "proxy_ws_url": "wss://sunwin-id-proxy.nguyennhanytbbbb.workers.dev/websocket",
+  "api_url": "https://api.azhkthg1.net/id",
+  "mini_ws_json_url": "wss://websocket.azhkthg1.net/websocket",
+  "mini_ws_binary_url": "wss://websocket.azhkthg1.net/wsbinary",
+  "host_domain": "https://cfg.azhkthg1.com/",
+  "auto_update_domain": true
+}

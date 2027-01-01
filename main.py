@@ -27,9 +27,9 @@ import sicbo789
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def _load_module(name, filename):
+def _load_module_file(module_name, filename):
     path = os.path.join(BASE_DIR, filename)
-    spec = importlib.util.spec_from_file_location(name, path)
+    spec = importlib.util.spec_from_file_location(module_name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Không thể nạp {path}")
     mod = importlib.util.module_from_spec(spec)
@@ -37,13 +37,14 @@ def _load_module(name, filename):
     return mod
 
 
-club789 = _load_module("c789club", "789club.py")
-game68bai = _load_module("game68bai", "68gamebai.py")
+club789 = _load_module_file("c789club", "789club.py")
+gb68tx = _load_module_file("gb68tx", "68tx.py")
+gb68md5 = _load_module_file("gb68md5", "68md5.py")
 
 app = Flask(__name__, static_folder=BASE_DIR)
 CORS(app)
 
-# Đăng ký toàn bộ blueprint API: LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin & 789Club
+# Đăng ký toàn bộ blueprint API: LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin, 789Club & 68GB
 modules = [
     lc79, lc79md5,
     betvip, betvipmd5,
@@ -55,7 +56,7 @@ modules = [
     sunwin, sunwinsicbo,
     sicbo789,
     club789,
-    game68bai,
+    gb68tx, gb68md5,
 ]
 for mod in modules:
     app.register_blueprint(mod.bp)
@@ -102,13 +103,8 @@ if __name__ == "__main__":
         ("SunWin Sicbo", "/sunwin/api/sicbo"),
         ("789 Sicbo", "/789/api/sicbo"),
         ("789Club Hũ (TX)", "/789club/api/tx"),
-        ("68GB Hũ (TX)", "/68gb/api/tx"),
+        ("68GB Bàn Xanh (TX)", "/68gb/api/tx"),
         ("68GB MD5", "/68gb/api/md5"),
-        ("68GB Jackpot", "/68gb/api/hu"),
-        ("68GB Status", "/68gb/api/status"),
-
-
-
     ]
     for label, path in routes:
         print(f"   • {label:<18} http://127.0.0.1:{port}{path}")
