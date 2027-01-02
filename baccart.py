@@ -30,8 +30,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "base_url": "https://www.ueabetmy.com",
     "merchant_code": "uea",
     "language": "en-sg",
-    "username": "",
-    "password": "",
+    "username": "HuyDaiXu",
+    "password": "GiaHuy2011",
     "provider": "AES2",
     "game_code": "MX-LIVE-001",
     "game_code_candidates": [
