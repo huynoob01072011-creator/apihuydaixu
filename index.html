@@ -522,7 +522,7 @@ button,a{cursor:pointer;touch-action:manipulation}
       <div class="view" id="view-dashboard">
         <div class="dash-hero">
           <h2>ZTGGH API STUDIO</h2>
-          <p>Hiện hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin &amp; 789Club — 10 phiên mới nhất, JSON 1 dòng tiếng Việt thuần</p>
+          <p>Hiện hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin, 789Club, IWin &amp; Baccarat — 10 phiên mới nhất, JSON 1 dòng tiếng Việt thuần</p>
         </div>
 
         <div class="dash-grid">
@@ -588,7 +588,7 @@ button,a{cursor:pointer;touch-action:manipulation}
             <h3><svg><use href="#i-shield"/></svg>Thông tin</h3>
             <div class="setting-desc">
               <strong style="color:var(--primary-lavender)">ZTGGH API STUDIO</strong><br>
-              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin &amp; 789Club.<br>
+              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin, 789Club, IWin &amp; Baccarat.<br>
               <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim)">TOOL.ZTGGH.SITE</span>
             </div>
           </div>
@@ -663,6 +663,8 @@ const API_CATALOG = {
     { id: 'haywin', name: 'HayWin' },
     { id: 'sunwin', name: 'SunWin' },
     { id: '789club', name: '789Club' },
+    { id: 'iwin', name: 'IWin' },
+    { id: 'baccart', name: 'Baccarat' },
   ],
   apis: [
     {
@@ -872,6 +874,46 @@ const API_CATALOG = {
       desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
       method: 'GET',
       endpoint: BASE_ORIGIN + '/789club/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'iwin_tx',
+      category: 'iwin',
+      name: 'IWin Hũ (TX)',
+      desc: '10 phiên mới nhất (vgmn_100) · in-memory JSON 1 dòng',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/iwin/api/tx',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'iwin_md5',
+      category: 'iwin',
+      name: 'IWin MD5',
+      desc: '10 phiên mới nhất (vgmn_101) · in-memory JSON 1 dòng',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/iwin/api/md5',
+      icon: 'i-dice',
+      md5: true,
+    },
+    {
+      id: 'baccart_tables',
+      category: 'baccart',
+      name: 'Sexy Baccarat',
+      desc: 'Danh sách bàn Baccarat hoạt động · cầu, dealer, dự đoán',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/baccart/api/tables',
+      icon: 'i-dice',
+      md5: false,
+    },
+    {
+      id: 'baccart_history',
+      category: 'baccart',
+      name: 'Baccarat History',
+      desc: 'Chuỗi WIN/LOSE/TIE của các bàn Baccarat',
+      method: 'GET',
+      endpoint: BASE_ORIGIN + '/baccart/api/history',
       icon: 'i-dice',
       md5: false,
     },

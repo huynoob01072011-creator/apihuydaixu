@@ -11,6 +11,7 @@ import threading
 import time
 from datetime import datetime
 import requests
+from flask import Blueprint, Response
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -142,6 +143,57 @@ def run_worker(code):
             streak = states[code]["fail_streak"]
         sleep_time = min(POLL_INTERVAL * (2 ** min(streak, 4)), 60) if streak >= 3 else POLL_INTERVAL
         time.sleep(sleep_time)
+
+
+
+bp = Blueprint("iwin", __name__)
+_started = False
+
+
+def _json_response(items):
+    return Response(
+        json.dumps(items, ensure_ascii=False, separators=(",", ":")),
+        mimetype="application/json; charset=utf-8",
+    )
+
+
+def start_background():
+    global _started
+    if _started:
+        return
+    _started = True
+    for code in ("100", "101"):
+        threading.Thread(target=run_worker, args=(code,), daemon=True).start()
+
+
+@bp.route("/iwin/api/tx", methods=["GET"])
+def get_iwin_tx():
+    with state_lock:
+        data = list(states["100"]["history"][:DEFAULT_LIMIT])
+    return _json_response(data)
+
+
+@bp.route("/iwin/api/tx/history/<int:n>", methods=["GET"])
+def get_iwin_tx_history(n):
+    limit = max(1, min(n, MAX_HISTORY))
+    with state_lock:
+        data = list(states["100"]["history"][:limit])
+    return _json_response(data)
+
+
+@bp.route("/iwin/api/md5", methods=["GET"])
+def get_iwin_md5():
+    with state_lock:
+        data = list(states["101"]["history"][:DEFAULT_LIMIT])
+    return _json_response(data)
+
+
+@bp.route("/iwin/api/md5/history/<int:n>", methods=["GET"])
+def get_iwin_md5_history(n):
+    limit = max(1, min(n, MAX_HISTORY))
+    with state_lock:
+        data = list(states["101"]["history"][:limit])
+    return _json_response(data)
 
 
 if __name__ == "__main__":

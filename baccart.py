@@ -24,7 +24,7 @@ from urllib.parse import urljoin, urlparse
 
 import aiohttp
 import requests
-from flask import Flask, jsonify
+from flask import Blueprint, Flask, Response, jsonify
 
 DEFAULT_CONFIG: Dict[str, Any] = {
     "base_url": "https://www.ueabetmy.com",
@@ -804,6 +804,89 @@ def main() -> None:
     port = int(cfg.get("port", 26347))
     print(f"🚀 API server: http://[::]:{port}  (/data, /baccarat, /data/<ban>, /history)")
     app.run(host="::", port=port, debug=False, threaded=True)
+
+
+
+bp = Blueprint("baccart", __name__)
+_bg_started = False
+
+
+def start_background():
+    global _bg_started
+    if _bg_started:
+        return
+    _bg_started = True
+    cfg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
+    cfg = load_config(cfg_path)
+    if not cfg.get("username") or not cfg.get("password"):
+        last_sync_info["ok"] = False
+        last_sync_info["message"] = "Chưa cấu hình username/password trong config.json"
+        return
+    threading.Thread(target=start_async_loop, args=(cfg,), daemon=True).start()
+
+
+def _bcr_json_response(payload):
+    return Response(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        mimetype="application/json; charset=utf-8",
+    )
+
+
+@bp.route("/baccart/api/status", methods=["GET"])
+def bp_baccart_status():
+    baccarat_count = sum(1 for t in filtered_data if t.get("game_type") == "baccarat")
+    return _bcr_json_response({
+        "status": "running",
+        "last_sync": last_sync_info,
+        "formulas_loaded": len(FORMULAS),
+        "tables_count": len(filtered_data),
+        "baccarat_tables_count": baccarat_count,
+    })
+
+
+@bp.route("/baccart/api/tables", methods=["GET"])
+def bp_baccart_tables():
+    tables = [t for t in filtered_data if t.get("game_type") == "baccarat"]
+    return _bcr_json_response(sorted(tables, key=lambda x: x["table_name"]))
+
+
+@bp.route("/baccart/api/history", methods=["GET"])
+def bp_baccart_history():
+    out = []
+    for t in sorted(filtered_data, key=lambda x: x["table_name"]):
+        seq = [h["status"] for h in reconstruct_history(t.get("result", ""))
+               if h["status"] in ("WIN", "LOSE", "TIE")]
+        out.append({
+            "table_name": t.get("table_name", ""),
+            "game_type": t.get("game_type", "baccarat"),
+            "round": t.get("round", "0"),
+            "results": seq,
+            "dealer_name": t.get("dealer_name", ""),
+            "image_dealer": t.get("image_dealer", ""),
+        })
+    return _bcr_json_response(out)
+
+
+@bp.route("/baccart/api/table/<path:table_name>", methods=["GET"])
+def bp_baccart_table_detail(table_name: str):
+    target = next((t for t in filtered_data if t["table_name"].lower() == table_name.lower()), None)
+    if not target:
+        return jsonify({"error": f"Không tìm thấy bàn chơi: {table_name}"}), 404
+    history = reconstruct_history(target.get("result", ""))
+    return _bcr_json_response({
+        "table_name": target.get("table_name", ""),
+        "game_type": target.get("game_type", "baccarat"),
+        "round": target.get("round", "0"),
+        "result": target.get("result", ""),
+        "current_prediction": get_prediction(target.get("result", "")),
+        "goodRoad": target.get("goodRoad", ""),
+        "shuffle": bool(target.get("shuffle", False)),
+        "time": target.get("time", ""),
+        "dealer_name": target.get("dealer_name", ""),
+        "image_dealer": target.get("image_dealer", ""),
+        "history_count": len(history),
+        "history": history,
+    })
 
 
 if __name__ == "__main__":
