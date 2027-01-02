@@ -584,45 +584,11 @@ button,a{cursor:pointer;touch-action:manipulation}
               <div class="toggle on" id="toggleParticles"></div>
             </div>
           </div>
-          <div class="card setting-card" style="grid-column:1 / -1">
-            <h3><svg><use href="#i-bolt"/></svg>Cấu hình Link Game &amp; API SunWin</h3>
-            <div class="setting-desc" style="margin-bottom:12px">
-              Khi SunWin đổi tên miền, bạn có thể thay đổi trực tiếp tại đây (tự động lưu vào <code style="font-family:var(--font-mono);color:var(--primary-lavender)">sunwin_config.json</code> và áp dụng ngay).
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px">
-              <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text-muted)">
-                <span>DEFAULT_ORIGIN</span>
-                <input id="sunOrigin" type="text" placeholder="https://web.sunwin.consulting/" style="padding:10px 12px;border-radius:12px;background:rgba(12,12,26,0.85);border:1px solid var(--border);color:#fff;font-family:var(--font-mono);font-size:13px">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text-muted)">
-                <span>DEFAULT_REFERER</span>
-                <input id="sunReferer" type="text" placeholder="https://web.sunwin.consulting/" style="padding:10px 12px;border-radius:12px;background:rgba(12,12,26,0.85);border:1px solid var(--border);color:#fff;font-family:var(--font-mono);font-size:13px">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text-muted)">
-                <span>Proxy API URL (/id)</span>
-                <input id="sunProxyApi" type="text" placeholder="https://.../id" style="padding:10px 12px;border-radius:12px;background:rgba(12,12,26,0.85);border:1px solid var(--border);color:#fff;font-family:var(--font-mono);font-size:13px">
-              </label>
-              <label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text-muted)">
-                <span>Proxy WS URL</span>
-                <input id="sunProxyWs" type="text" placeholder="wss://.../websocket" style="padding:10px 12px;border-radius:12px;background:rgba(12,12,26,0.85);border:1px solid var(--border);color:#fff;font-family:var(--font-mono);font-size:13px">
-              </label>
-            </div>
-            <div class="setting-row" style="padding-top:4px;margin-bottom:12px">
-              <div>
-                <div style="font-size:13.5px;font-weight:700">Tự động cập nhật domain SunWin</div>
-                <div class="setting-desc">Tắt nếu bạn muốn cố định link đã nhập ở trên</div>
-              </div>
-              <div class="toggle on" id="toggleSunAuto"></div>
-            </div>
-            <button id="btnSaveSunCfg" style="padding:11px 18px;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);border:1px solid rgba(196,181,253,0.45);color:#fff;font-size:13.5px;font-weight:700;cursor:pointer">
-              Lưu cấu hình SunWin
-            </button>
-          </div>
           <div class="card setting-card">
             <h3><svg><use href="#i-shield"/></svg>Thông tin</h3>
             <div class="setting-desc">
               <strong style="color:var(--primary-lavender)">ZTGGH API STUDIO</strong><br>
-              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin, 789Club &amp; 68GB.<br>
+              Hỗ trợ API LC79, BetVip, HitClub, RikVip, Max789, B52Club, HayWin, SunWin &amp; 789Club.<br>
               <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-dim)">TOOL.ZTGGH.SITE</span>
             </div>
           </div>
@@ -697,7 +663,6 @@ const API_CATALOG = {
     { id: 'haywin', name: 'HayWin' },
     { id: 'sunwin', name: 'SunWin' },
     { id: '789club', name: '789Club' },
-    { id: '68gb', name: '68GB' },
   ],
   apis: [
     {
@@ -910,26 +875,6 @@ const API_CATALOG = {
       icon: 'i-dice',
       md5: false,
     },
-    {
-      id: 'gb68_tx',
-      category: '68gb',
-      name: '68GB Bàn Xanh (TX)',
-      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
-      method: 'GET',
-      endpoint: BASE_ORIGIN + '/68gb/api/tx',
-      icon: 'i-dice',
-      md5: false,
-    },
-    {
-      id: 'gb68_md5',
-      category: '68gb',
-      name: '68GB MD5',
-      desc: '10 phiên mới nhất · JSON 1 dòng tiếng Việt thuần',
-      method: 'GET',
-      endpoint: BASE_ORIGIN + '/68gb/api/md5',
-      icon: 'i-shield',
-      md5: true,
-    },
   ],
 };
 
@@ -993,7 +938,6 @@ function switchView(view) {
   $('#pageTitle').textContent = viewTitles[view] || 'ZTGGH';
   closeSidebar();
   if (view === 'history') renderHistory();
-  if (view === 'settings') loadSunwinConfigUI();
 }
 window.switchView = switchView;
 
@@ -1178,54 +1122,6 @@ function initParticles() {
 
 // Khóa zoom pinch trên iOS Safari
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-
-/* ---------- SunWin Config UI ---------- */
-let sunAutoDomain = true;
-const toggleSunAutoEl = $('#toggleSunAuto');
-if (toggleSunAutoEl) {
-  toggleSunAutoEl.addEventListener('click', function () {
-    sunAutoDomain = !sunAutoDomain;
-    this.classList.toggle('on', sunAutoDomain);
-  });
-}
-async function loadSunwinConfigUI() {
-  try {
-    const res = await fetch(BASE_ORIGIN + '/sunwin/api/config', { cache: 'no-store' });
-    if (!res.ok) return;
-    const data = await res.json();
-    const cfg = data.config || {};
-    if ($('#sunOrigin')) $('#sunOrigin').value = cfg.origin || '';
-    if ($('#sunReferer')) $('#sunReferer').value = cfg.referer || '';
-    if ($('#sunProxyApi')) $('#sunProxyApi').value = cfg.proxy_api_url || '';
-    if ($('#sunProxyWs')) $('#sunProxyWs').value = cfg.proxy_ws_url || '';
-    sunAutoDomain = Boolean(cfg.auto_update_domain);
-    if (toggleSunAutoEl) toggleSunAutoEl.classList.toggle('on', sunAutoDomain);
-  } catch {}
-}
-const btnSaveSunCfg = $('#btnSaveSunCfg');
-if (btnSaveSunCfg) {
-  btnSaveSunCfg.addEventListener('click', async () => {
-    const payload = {
-      origin: ($('#sunOrigin')?.value || '').trim(),
-      referer: ($('#sunReferer')?.value || '').trim(),
-      proxy_api_url: ($('#sunProxyApi')?.value || '').trim(),
-      proxy_ws_url: ($('#sunProxyWs')?.value || '').trim(),
-      auto_update_domain: sunAutoDomain,
-    };
-    try {
-      const res = await fetch(BASE_ORIGIN + '/sunwin/api/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) toast('Đã lưu cấu hình SunWin!');
-      else toast(data.error || 'Lỗi lưu cấu hình SunWin');
-    } catch {
-      toast('Không kết nối được server để lưu cấu hình');
-    }
-  });
-}
 
 loadHistory();
 renderCategories();

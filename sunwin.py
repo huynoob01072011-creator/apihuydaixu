@@ -63,17 +63,9 @@ DEFAULT_APP_NAME = "sunprod"
 DEFAULT_BUNDLE_ID = "com.gamebai.sunclub"
 DEFAULT_GAME_CONFIG_VERSION_WEB = 20
 
-# ===================== CẤU HÌNH LINK GAME & API SUNWIN =====================
-# Có thể thay đổi bằng 1 trong 3 cách (ưu tiên từ cao xuống thấp):
-#   1. Sửa trực tiếp trong file `sunwin_config.json` (cùng thư mục với sunwin.py)
-#      hoặc gọi API POST /sunwin/api/config (hoặc sửa trong mục Cài Đặt trên giao diện web).
-#   2. Đặt biến môi trường: SUNWIN_ORIGIN, SUNWIN_REFERER, SUNWIN_API_URL, SUNWIN_WS_URL,
-#      SUNWIN_AUTO_UPDATE_DOMAIN=false
-#   3. Sửa trực tiếp giá trị mặc định DEFAULT_ORIGIN / DEFAULT_REFERER bên dưới.
-DEFAULT_ORIGIN = os.environ.get("SUNWIN_ORIGIN", "https://web.sunwin.consulting/")
-DEFAULT_REFERER = os.environ.get("SUNWIN_REFERER", "https://web.sunwin.consulting/")
-DEFAULT_AUTO_UPDATE_DOMAIN = os.environ.get("SUNWIN_AUTO_UPDATE_DOMAIN", "true").strip().lower() in ("1", "true", "yes", "on")
-SUNWIN_CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sunwin_config.json")
+# Giá trị dự phòng (fallback); khi chạy sẽ tự động cập nhật từ CONFIG_BOOTSTRAP_URLS -> web_domains["sun.win"]
+DEFAULT_ORIGIN = "https://web.sunwin.creditcard"
+DEFAULT_REFERER = "https://web.sunwin.creditcard/"
 DEFAULT_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -83,93 +75,6 @@ DEFAULT_USER_AGENT = (
 CONFIG_BOOTSTRAP_URLS = [
     "https://raw.githubusercontent.com/code-ngay-code-dem/web_s_config/refs/heads/main/swebv363.json",
 ]
-
-
-def _normalize_origin(url: str) -> str:
-    return (url or "").strip().rstrip("/")
-
-
-def _normalize_referer(url: str) -> str:
-    clean = (url or "").strip()
-    return clean if clean.endswith("/") else (clean + "/" if clean else "")
-
-
-def load_sunwin_config_file(path: Optional[str] = None) -> Dict[str, Any]:
-    """Đọc cấu hình link game / API SunWin từ file sunwin_config.json (nếu có)."""
-    target = path or SUNWIN_CONFIG_FILE
-    if not os.path.exists(target):
-        return {}
-    try:
-        with open(target, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
-
-
-def save_sunwin_config_file(cfg_dict: Dict[str, Any], path: Optional[str] = None) -> bool:
-    """Lưu cấu hình link game / API SunWin ra file sunwin_config.json."""
-    target = path or SUNWIN_CONFIG_FILE
-    try:
-        with open(target, "w", encoding="utf-8") as f:
-            json.dump(cfg_dict, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception:
-        return False
-
-
-def get_runtime_sunwin_config() -> Dict[str, Any]:
-    """Trả về cấu hình SunWin đang hoạt động hiện tại."""
-    return {
-        "origin": DEFAULT_ORIGIN,
-        "referer": DEFAULT_REFERER,
-        "proxy_api_url": DEFAULT_PROXY_API_URL,
-        "proxy_ws_url": DEFAULT_PROXY_WS_JSON,
-        "api_url": DEFAULT_API_URL,
-        "mini_ws_json_url": DEFAULT_MINI_WS_JSON,
-        "mini_ws_binary_url": DEFAULT_MINI_WS_BIN,
-        "host_domain": DEFAULT_HOST_DOMAIN,
-        "auto_update_domain": DEFAULT_AUTO_UPDATE_DOMAIN,
-    }
-
-
-def apply_runtime_sunwin_config(updates: Dict[str, Any], *, persist: bool = False) -> Dict[str, Any]:
-    """Cập nhật trực tiếp các biến cấu hình SunWin lúc chạy (không cần restart server)."""
-    global DEFAULT_ORIGIN, DEFAULT_REFERER, DEFAULT_AUTO_UPDATE_DOMAIN
-    global DEFAULT_PROXY_API_URL, DEFAULT_PROXY_WS_JSON
-    global DEFAULT_API_URL, DEFAULT_MINI_WS_JSON, DEFAULT_MINI_WS_BIN, DEFAULT_HOST_DOMAIN
-
-    if isinstance(updates.get("origin"), str) and updates["origin"].strip():
-        DEFAULT_ORIGIN = updates["origin"].strip()
-        if not updates.get("referer"):
-            DEFAULT_REFERER = _normalize_referer(DEFAULT_ORIGIN)
-    if isinstance(updates.get("referer"), str) and updates["referer"].strip():
-        DEFAULT_REFERER = _normalize_referer(updates["referer"].strip())
-    if isinstance(updates.get("proxy_api_url"), str) and updates["proxy_api_url"].strip():
-        DEFAULT_PROXY_API_URL = updates["proxy_api_url"].strip()
-    if isinstance(updates.get("proxy_ws_url"), str) and updates["proxy_ws_url"].strip():
-        DEFAULT_PROXY_WS_JSON = updates["proxy_ws_url"].strip()
-    if isinstance(updates.get("api_url"), str) and updates["api_url"].strip():
-        DEFAULT_API_URL = updates["api_url"].strip()
-    if isinstance(updates.get("mini_ws_json_url"), str) and updates["mini_ws_json_url"].strip():
-        DEFAULT_MINI_WS_JSON = updates["mini_ws_json_url"].strip()
-    if isinstance(updates.get("mini_ws_binary_url"), str) and updates["mini_ws_binary_url"].strip():
-        DEFAULT_MINI_WS_BIN = updates["mini_ws_binary_url"].strip()
-    if isinstance(updates.get("host_domain"), str) and updates["host_domain"].strip():
-        DEFAULT_HOST_DOMAIN = _normalize_referer(updates["host_domain"].strip())
-    if "auto_update_domain" in updates and isinstance(updates["auto_update_domain"], bool):
-        DEFAULT_AUTO_UPDATE_DOMAIN = updates["auto_update_domain"]
-
-    current = get_runtime_sunwin_config()
-    if persist:
-        save_sunwin_config_file(current)
-    return current
-
-
-# Tự động nạp sunwin_config.json ngay khi import module
-_initial_file_cfg = load_sunwin_config_file()
-if _initial_file_cfg:
-    apply_runtime_sunwin_config(_initial_file_cfg, persist=False)
 
 PERSISTENT_CLASS_CID = "c62bdViyN5KdIfEsx7PdAzQ"
 PERSISTENT_PREFAB_PATH = "data/prefabs/persistent"
@@ -1415,18 +1320,14 @@ def fetch_bootstrap_config(
                 host_domain = data.get("host_domain")
                 web_domains = data.get("web_domains") if isinstance(data.get("web_domains"), dict) else {}
                 raw_sun_web = web_domains.get("sun.win") or data.get("lp_domain") or DEFAULT_ORIGIN
-                if (
-                    DEFAULT_AUTO_UPDATE_DOMAIN
-                    and isinstance(raw_sun_web, str)
-                    and raw_sun_web.strip().startswith(("http://", "https://"))
-                ):
-                    origin = _normalize_origin(raw_sun_web)
-                    referer = _normalize_referer(origin)
+                if isinstance(raw_sun_web, str) and raw_sun_web.strip().startswith(("http://", "https://")):
+                    origin = raw_sun_web.strip().rstrip("/")
+                    referer = origin + "/"
                     DEFAULT_ORIGIN = origin
                     DEFAULT_REFERER = referer
                 else:
-                    origin = _normalize_origin(DEFAULT_ORIGIN) or DEFAULT_ORIGIN
-                    referer = _normalize_referer(DEFAULT_REFERER) or DEFAULT_REFERER
+                    origin = DEFAULT_ORIGIN
+                    referer = DEFAULT_REFERER
                 return {
                     "rs_domain": data["rs_domain"].rstrip("/") + "/",
                     "host_domain": (
@@ -1790,8 +1691,8 @@ def perform_http_login(
         "Accept": "*/*",
         "Accept-Language": "en-US,en;q=0.5",
         "Content-Type": "application/json; charset=UTF-8",
-        "Origin": _normalize_origin(str(disc.get("origin") or DEFAULT_ORIGIN)),
-        "Referer": _normalize_referer(str(disc.get("referer") or DEFAULT_REFERER)),
+        "Origin": str(disc.get("origin") or DEFAULT_ORIGIN),
+        "Referer": str(disc.get("referer") or DEFAULT_REFERER),
         "User-Agent": DEFAULT_USER_AGENT,
     }
     if config.proxy_key:
@@ -2594,7 +2495,7 @@ class SunWinClient:
         full_url = f"{base_ws}{sep}token={urllib.parse.quote(str(session['wsToken']), safe='')}"
         headers = {
             "User-Agent": DEFAULT_USER_AGENT,
-            "Origin": _normalize_origin(DEFAULT_ORIGIN),
+            "Origin": DEFAULT_ORIGIN,
         }
         if self.config.proxy_key:
             headers["x-proxy-key"] = str(self.config.proxy_key)
@@ -3461,8 +3362,6 @@ def start_background() -> None:
             author_id=DEFAULT_ENTRY_AUTHOR_ID,
         )
         def _init_domain():
-            if not DEFAULT_AUTO_UPDATE_DOMAIN:
-                return
             try:
                 refresh_sunwin_domain(timeout_ms=cfg.http_timeout_ms, verify_ssl=cfg.verify_ssl)
             except Exception:
@@ -3488,52 +3387,6 @@ if bp is not None:
         limit = max(1, min(n, 100))
         items = [_to_studio_entry(e) for e in _studio_client.get_history(limit=limit)]
         return _studio_json_response(items)
-
-    @bp.route("/sunwin/api/config", methods=["GET", "POST"])
-    def sunwin_config_api():
-        """Xem hoặc cập nhật cấu hình link game / API SunWin trực tiếp và lưu vào sunwin_config.json."""
-        from flask import request as _flask_request
-        if _flask_request.method == "GET":
-            return _studio_json_response({
-                "ok": True,
-                "config": get_runtime_sunwin_config(),
-                "config_file": "sunwin_config.json",
-            })
-
-        body = _flask_request.get_json(silent=True) or {}
-        if not isinstance(body, dict):
-            return _studio_json_response({"ok": False, "error": "Payload JSON không hợp lệ"}, status=400)
-
-        # Nếu người dùng chủ động đổi origin/referer mà không truyền auto_update_domain thì tắt auto overwrite
-        if ("origin" in body or "referer" in body) and "auto_update_domain" not in body:
-            body["auto_update_domain"] = False
-
-        updated = apply_runtime_sunwin_config(body, persist=True)
-
-        # Xoá cache discovery để áp dụng ngay cho lần đăng nhập / WS tiếp theo
-        try:
-            with _discovery_lock:
-                _cached_discovery.clear() if isinstance(_cached_discovery, dict) else None
-        except Exception:
-            pass
-
-        if _studio_client is not None:
-            if isinstance(body.get("proxy_api_url"), str) and body["proxy_api_url"].strip():
-                _studio_client.config.api_url = body["proxy_api_url"].strip()
-            if isinstance(body.get("proxy_ws_url"), str) and body["proxy_ws_url"].strip():
-                _studio_client.config.mini_ws_json_url = body["proxy_ws_url"].strip()
-            if isinstance(body.get("mini_ws_binary_url"), str) and body["mini_ws_binary_url"].strip():
-                _studio_client.config.mini_ws_binary_url = body["mini_ws_binary_url"].strip()
-            try:
-                _studio_client.invalidate_session()
-            except Exception:
-                pass
-
-        return _studio_json_response({
-            "ok": True,
-            "message": "Đã cập nhật cấu hình SunWin và lưu vào sunwin_config.json",
-            "config": updated,
-        })
 
 if __name__ == "__main__":
     raise SystemExit(main())
