@@ -335,12 +335,12 @@ async def open_sexy_lobby(game_link: str) -> Dict[str, Any]:
                 data = parser.form_data
                 continue
 
-            m = re.search(r'<meta[^>]+refresh[^>]*content=["']\d+;\s*url=([^"']+)', html, re.I)
+            m = re.search(r'<meta[^>]+refresh[^>]*content=["\']\d+;\s*url=([^"\']+)', html, re.I)
             if m:
                 url, method, data = urljoin(url, m.group(1)), "GET", None
                 continue
 
-            m = re.search(r'location\.(?:href|replace)\s*[=(]\s*["']([^"']+)', html, re.I)
+            m = re.search(r'location\.(?:href|replace)\s*[=(]\s*["\']([^"\']+)', html, re.I)
             if m:
                 url, method, data = urljoin(url, m.group(1)), "GET", None
                 continue
